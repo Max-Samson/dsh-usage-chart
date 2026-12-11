@@ -3,6 +3,19 @@
 本文件记录本项目所有重要变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。英文版见 [CHANGELOG.md](./CHANGELOG.md)。
 
+## [1.1.10] - 2026-12-12
+
+### 修复
+
+- **兼容 DSH 0.3.x（插件准入校验）** — DSH 0.3.0-alpha.1 在未声明 `engines.dsh` 时读取 `@deepseek-ai/dsh*` peer 范围；1.1.9 的范围上界为 `<0.3.0-0`，因此被正确拒绝。三个 client peer（`dsh-client-locale`、`dsh-client-ui-conversation`、`dsh-client-ui-slots`）现声明 `>=0.1.0-rc.6 <0.4.0-0`：接受 0.1.x、0.2.x 与 0.3.x 预发布，同时继续拦截未来的 0.4.0 预发布。
+- **对齐 DSH 0.3 代际的 peer 范围** — 可选 `@deepseek-ai/cordis` peer 在 4.0.x 之外新增接纳 `4.2.0-alpha.4`（DSH 0.3 使用的 Cordis 线路）；可选 React peer 同时接纳 18 与 19。宿主与客户端 API 无需改动：DSH 0.3 仍提供 `ctx.slots.register` / `inject`、`ctx.locale.getLocale` / `subscribe`、会话作用域的 `useSession` / `useChat` / `useProjection`、`webServer.register`、`sessions.get` / `snapshotEvents` 与 `credentials.resolve`。
+
+### 验证与升级说明
+
+- Node 22.23.4 上 `npm run verify` **85 项测试全部通过、0 跳过**，包括更新后的清单准入范围测试与发布版本一致性检查。
+- 使用隔离 `DSH_HOME` 运行 `@deepseek-ai/dsh@0.3.0-alpha.1`，本地链接构建通过准入：插件进入 `__DSH_BOOT__`；`conversation.composer.dock` 与 `conversation.chat.assistant-actions` 两个槽位注册均加载且无插件控制台错误；输入框指示器与展开用量面板使用真实会话日志正常渲染；`/usage`、`/pricing`、`/meta`、`/rate` 返回无 4xx。这是一次已安装 0.3 的冒烟验证，不代表 npm 已发布，也不认证未来每一个 0.3 预发布版本。
+- 发布后请显式安装（`dsh plugin --profile web add dsh-usage-chart@1.1.10`），重启 `dsh web` 并刷新页面；无需迁移会话日志。0.1.x / 0.2.x 兼容路径保持不变。
+
 ## [1.1.9] - 2026-11-10
 
 ### 新增

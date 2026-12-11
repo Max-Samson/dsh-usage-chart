@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). 中文版见 [CHANGELOG_ZH.md](./CHANGELOG_ZH.md).
 
+## [1.1.10] - 2026-12-12
+
+### Fixed
+
+- **DSH 0.3.x compatibility (plugin admission gate)** — DSH 0.3.0-alpha.1 reads the `@deepseek-ai/dsh*` peer ranges when `engines.dsh` is absent and rejected 1.1.9 because those ranges ended at `<0.3.0-0`. The three client peers (`dsh-client-locale`, `dsh-client-ui-conversation`, `dsh-client-ui-slots`) now declare `>=0.1.0-rc.6 <0.4.0-0`: 0.1.x, 0.2.x and 0.3.x prereleases are admitted, while future 0.4.0 prereleases remain gated.
+- **DSH 0.3 generation peer ranges** — the optional `@deepseek-ai/cordis` peer now admits `4.2.0-alpha.4` (the Cordis line shipped by DSH 0.3) in addition to 4.0.x, and the optional React peer now admits both 18 and 19. No host or client API changes were required: DSH 0.3 still provides `ctx.slots.register` / `inject`, `ctx.locale.getLocale` / `subscribe`, the session-scope `useSession` / `useChat` / `useProjection` seats, `webServer.register`, `sessions.get` / `snapshotEvents`, and `credentials.resolve`.
+
+### Validation and upgrade notes
+
+- `npm run verify` passes **85 tests with zero skipped** on Node 22.23.4, including the updated manifest admission-range test and release-version consistency checks.
+- An isolated `DSH_HOME` profile running `@deepseek-ai/dsh@0.3.0-alpha.1` admitted a linked local build. The plugin appeared in `__DSH_BOOT__`; both `conversation.composer.dock` and `conversation.chat.assistant-actions` registrations loaded without plugin console errors; the composer indicator and expanded usage panel rendered against a real session log; and `/usage`, `/pricing`, `/meta` and `/rate` responses contained no 4xx. This is an installed-0.3 smoke test, not proof of npm publication or certification of every future 0.3 prerelease.
+- Install explicitly once published (`dsh plugin --profile web add dsh-usage-chart@1.1.10`), restart `dsh web`, and reload the page. No session-log migration is required. The 0.1.x / 0.2.x compatibility paths are unchanged.
+
 ## [1.1.9] - 2026-11-10
 
 ### Added
