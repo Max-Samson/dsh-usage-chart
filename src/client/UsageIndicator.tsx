@@ -6,7 +6,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { TokenUsageBuckets } from '../pricing/calc.ts'
 import { billedInputTokens, cacheHitPercent, formatMoney, formatTokens } from '../pricing/calc.ts'
-import { currencySymbol, useBalance } from './balance.ts'
+import { currencySymbol, formatBalanceAmount, primaryBalance, useBalance } from './balance.ts'
 import { useDisplayCurrency } from './currency.ts'
 import { getUiCopy, useUiLocale } from './i18n.ts'
 import { resolveCost, usePricing } from './pricing-api.ts'
@@ -145,7 +145,7 @@ export function UsageIndicator(props: DockUsageProps): JSX.Element | null {
   const pressureTitle = pressurePct === null ? '' : hasBreakdown
     ? `${copy.pressureBarTitle(pressurePct)} (${copy.systemTokens} ${Math.round(((breakdown?.systemTokens ?? 0) / breakdownTotal) * 100)}% · ${copy.toolsTokens} ${Math.round(((breakdown?.toolsTokens ?? 0) / breakdownTotal) * 100)}% · ${copy.messageTokens} ${Math.round(((breakdown?.messageTokens ?? 0) / breakdownTotal) * 100)}%)`
     : copy.pressureBarTitle(pressurePct)
-  const balance = balanceData?.balances?.[0]
+  const balance = primaryBalance(balanceData?.balances)
   // 计算悬浮面板锚点：贴在指示器行上方、左右对齐输入框。
   const updateAnchor = useMemo(() => () => {
     const el = rootRef.current
@@ -214,7 +214,7 @@ export function UsageIndicator(props: DockUsageProps): JSX.Element | null {
   const balanceLabel = balanceStatus === 'loading' || (balanceStatus === 'ok' && balance === undefined)
     ? `${copy.balance} …`
     : balance !== undefined
-      ? `${copy.balance} ${currencySymbol(balance.currency)}${balance.totalBalance}`
+      ? `${copy.balance} ${currencySymbol(balance.currency)}${formatBalanceAmount(balance.totalBalance)}`
       : `${copy.balance} --`
 
   const toggle = (): void => {

@@ -16,7 +16,14 @@
  */
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type { Context, CredentialsService } from '@deepseek-ai/cordis'
+import type {
+  Context,
+  CredentialsService,
+  DeepSeekAccountBalance,
+  DeepSeekAccountClientMetadata,
+  DeepSeekAccountService,
+  DeepSeekAccountWallet,
+} from '@deepseek-ai/cordis'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { normalizeCnyPerUsd, normalizeCurrency } from './pricing/calc.ts'
 
@@ -120,8 +127,10 @@ interface BalanceInfo {
 
 export interface BalanceResponse {
   ok: boolean
+  /** 是否解析到 API key；账号登录余额为 false，但 source 会标为 'account'。 */
   apiKeyConfigured: boolean
-  source?: 'api'
+  /** 'api' = 官方 /user/balance；'account' = DSH 登录账号的平台钱包。 */
+  source?: 'api' | 'account'
   reason?: 'no-api-key' | 'request-failed' | 'bad-response'
   message?: string
   isAvailable?: boolean
@@ -236,6 +245,145 @@ function writeJson(res: ServerResponse, status: number, body: unknown): void {
     'Referrer-Policy': 'no-referrer',
   })
   res.end(payload)
+}
+
+/** dsh-deepseek-account 的客户端身份版本；只用于平台请求头，不参与凭据。 */
+const ACCOUNT_CLIENT_VERSION = process.env.DSH_CLIENT_VERSION?.trim() || '0.0.0'
+
+/** 构造 DSH 账号余额查询所需的 UI 身份元数据。 */
+function accountClientMetadata(): DeepSeekAccountClientMetadata {
+  return {
+    version: ACCOUNT_CLIENT_VERSION,
+    locale: 'en-US',
+    // Date.getTimezoneOffset 返回 UTC 以西的分钟数；平台要求 UTC 以东的秒数。
+    timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60,
+  }
+}
+
+interface DecimalParts {
+  units: bigint
+  scale: number
+}
+
+/** 解析平台钱包的十进制字符串（支持省略整数/小数与科学计数法）。 */
+function parseDecimal(value: string): DecimalParts | null {
+  const match = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(value.trim())
+  if (match === null) return null
+  const integer = match[2] ?? ''
+  const fraction = match[3] ?? ''
+  if (integer === '' && fraction === '') return null
+  const exponent = match[4] === undefined ? 0 : Number(match[4])
+  if (!Number.isSafeInteger(exponent)) return null
+  let units = BigInt((integer || '0') + fraction)
+  if (match[1] === '-') units = -units
+  let scale = fraction.length - exponent
+  if (scale < 0) {
+    units *= 10n ** BigInt(-scale)
+    scale = 0
+  }
+  return { units, scale }
+}
+
+/** 将十进制内部表示还原成保留原始精度的字符串。 */
+function formatDecimal(parts: DecimalParts): string {
+  const negative = parts.units < 0n
+  let digits = (negative ? -parts.units : parts.units).toString()
+  if (parts.scale > 0) {
+    digits = digits.padStart(parts.scale + 1, '0')
+    const split = digits.length - parts.scale
+    digits = `${digits.slice(0, split)}.${digits.slice(split)}`
+  }
+  return negative ? `-${digits}` : digits
+}
+
+/** 对齐精度后相加两个十进制值。 */
+function addDecimal(a: DecimalParts, b: DecimalParts): DecimalParts {
+  const scale = Math.max(a.scale, b.scale)
+  return {
+    units: a.units * 10n ** BigInt(scale - a.scale) + b.units * 10n ** BigInt(scale - b.scale),
+    scale,
+  }
+}
+
+/** 汇总一种币种的钱包余额；非法金额返回 null。 */
+function sumWallets(wallets: readonly DeepSeekAccountWallet[], currency: string): DecimalParts | null {
+  let total: DecimalParts = { units: 0n, scale: 0 }
+  for (const wallet of wallets) {
+    if (wallet.currency !== currency) continue
+    const parsed = parseDecimal(wallet.balance)
+    if (parsed === null) return null
+    total = addDecimal(total, parsed)
+  }
+  return total
+}
+
+/** 把 DSH 账号的充值/赠送钱包映射为插件现有的余额结构。 */
+function mapAccountBalances(result: Extract<DeepSeekAccountBalance, { status: 'ready' }>): BalanceInfo[] | null {
+  const currencies = [...new Set([
+    ...result.value.map(wallet => wallet.currency),
+    ...result.bonusWallets.map(wallet => wallet.currency),
+  ])]
+  const balances: BalanceInfo[] = []
+  for (const currency of currencies) {
+    const toppedUp = sumWallets(result.value, currency)
+    const granted = sumWallets(result.bonusWallets, currency)
+    if (toppedUp === null || granted === null) return null
+    balances.push({
+      currency,
+      totalBalance: formatDecimal(addDecimal(toppedUp, granted)),
+      toppedUpBalance: formatDecimal(toppedUp),
+      grantedBalance: formatDecimal(granted),
+    })
+  }
+  return balances.length > 0 ? balances : null
+}
+
+/**
+ * 读取 DSH 登录账号的平台钱包。未登录时返回 null；已登录但查询失败时返回结构化错误，
+ * 让客户端仍可重试，而不是误报成「没有 API key」。
+ */
+async function fetchAccountBalance(account: DeepSeekAccountService): Promise<BalanceResponse | null> {
+  try {
+    const result = await account.getBalance(accountClientMetadata())
+    if (result === null) return null
+    if (result.status !== 'ready') {
+      return {
+        ok: false,
+        apiKeyConfigured: false,
+        source: 'account',
+        reason: 'request-failed',
+        message: 'DeepSeek 账号余额查询失败',
+      }
+    }
+    const balances = mapAccountBalances(result)
+    if (balances === null) {
+      return {
+        ok: false,
+        apiKeyConfigured: false,
+        source: 'account',
+        reason: 'bad-response',
+        message: 'DeepSeek 账号未返回有效的钱包余额',
+      }
+    }
+    return {
+      ok: true,
+      apiKeyConfigured: false,
+      source: 'account',
+      isAvailable: balances.some(balance => {
+        const parsed = parseDecimal(balance.totalBalance)
+        return parsed !== null && parsed.units > 0n
+      }),
+      balances,
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      apiKeyConfigured: false,
+      source: 'account',
+      reason: 'request-failed',
+      message: error instanceof Error ? error.message : String(error),
+    }
+  }
 }
 
 /** 拉取官方余额。任何失败都返回结构化错误，不抛异常。 */
@@ -381,17 +529,26 @@ export function apply(ctx: Context, config: Config = {}): void {
     async handler(req: IncomingMessage, res: ServerResponse) {
       if (!guardRequest(req, res)) return
       const apiKey = await resolveApiKey()
-      if (apiKey === '') {
-        writeJson(res, 200, {
-          ok: false,
-          apiKeyConfigured: false,
-          reason: 'no-api-key',
-          message: '未配置 DEEPSEEK_API_KEY（或插件 config.apiKey / 网页端 API Key）。余额显示为 –，点击可重试。',
-        } satisfies BalanceResponse)
+      if (apiKey !== '') {
+        const result = await fetchBalance(apiKey, baseUrl)
+        writeJson(res, 200, result)
         return
       }
-      const result = await fetchBalance(apiKey, baseUrl)
-      writeJson(res, 200, result)
+      // DSH 0.3 的 DeepSeek 账号登录不产生 API key；优先复用官方账号服务读取平台钱包。
+      const account = ctx.get('deepseekAccount') as DeepSeekAccountService | undefined
+      if (account !== undefined && typeof account.getBalance === 'function') {
+        const accountResult = await fetchAccountBalance(account)
+        if (accountResult !== null) {
+          writeJson(res, 200, accountResult)
+          return
+        }
+      }
+      writeJson(res, 200, {
+        ok: false,
+        apiKeyConfigured: false,
+        reason: 'no-api-key',
+        message: '未检测到 DeepSeek 账号登录或 API Key。请先登录 DeepSeek 账号，或配置 DEEPSEEK_API_KEY（插件 config.apiKey / 网页端 API Key）。',
+      } satisfies BalanceResponse)
     },
   }), 'dsh-usage-chart: balance route')
 
