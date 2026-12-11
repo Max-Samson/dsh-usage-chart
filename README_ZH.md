@@ -33,6 +33,7 @@
 - **会话成本按轮汇总（v1.1.7）** — 按每轮实际模型和计费时段累加宿主成本；新轮进行中，指示器和面板共用“已读取历史＋新增 token 的估算”，实时用量暂停更新后刷新宿主历史。两处模型名称采用相同的历史/实时来源顺序。
 - **DSH 0.1.2+ 与皮肤兼容（v1.1.7）** — 新版从独立 `chat` 源读取会话节点，旧版回退到会话快照；皮肤创建 fixed 定位包含块时，展开面板仍贴近指示器。
 - **兼容 DSH 0.2.x client SDK（v1.1.8）** — client peer 范围同时覆盖 DSH 0.1.x 与 0.2.x（已在 0.2.1-rc.2 上验证），DSH 0.2.x 的插件准入校验在启动时即可通过；已移除退役的 `@deepseek-ai/dsh-client-runtime` peer，助手节点模型标识新增读取 0.2.x 的 `providerMetadata` 字段（存在 0.1.x 的 `provenance` 时仍优先，`requestConfig` 保留为最后回退）。
+- **兼容 DSH 0.3.x client SDK（v1.1.10）** — client peer 上界放宽到 `<0.4.0-0`，DSH 0.3.x 的插件准入校验可直接通过；同时接纳 0.3 代际的可选 Cordis 4.2 / React 19 peer。已在隔离的 `@deepseek-ai/dsh@0.3.0-alpha.1` Web profile 上验证：客户端 boot graph 包含插件、两个槽位均注册成功、输入框指示器与展开面板正常渲染，现有宿主路由可正常返回。
 - **高峰/空闲时段计费（v1.0.1）** — 官方高峰时段（北京时间周一至周五 09:00–12:00、14:00–18:00，即 UTC 01:00–04:00、06:00–10:00）价格为空闲时段的 2 倍；其余时段及周末全天为空闲时段；每轮成本按轮次开始时刻自动选用对应时段单价（时刻缺失按高峰保守估算）；面板顶部以**红/绿 tag 实时标注当前计费时段**（红=高峰、绿=空闲），每轮解释卡也显示该轮计费时段
 - **双币种官方刊例价（v1.0.1）** — 中文定价页（CNY）与英文定价页（USD）的官方报价同时内置：显式 CNY/USD 报价保留原价；Claude 及用户单币种报价使用同一个展示汇率，刷新同步重算历史与实时估算
 - **多币种成本（v0.3 / v1.0.1）** — 成本区 CNY/USD 一键切换（选择在浏览器记住），指示器、面板、图表与成本徽章全部跟随所选币种
@@ -57,15 +58,15 @@
 ## 技术栈
 
 - **语言**：TypeScript 源码，发布为 DSH 可加载的 JavaScript bundle
-- **框架**：[Cordis](https://github.com/cordiverse/cordis) 插件模型 + React 18
+- **框架**：[Cordis](https://github.com/cordiverse/cordis) 插件模型 + React 18/19
 - **构建**：esbuild（host 半区 = Node ESM；client 半区 = `window.__ModuleLoader__.load({id, factory})` 工厂包，外部依赖与 DSH web 的 `PLATFORM_MODULES` 完全一致）
 - **可视化**：零依赖手写 SVG（DSH web 未内置图表库；自绘与平台渲染方式一致、体积最小、最稳定）
 
-## v1.1.9 — Claude 定价与一致的成本估值
+## v1.1.10 — 兼容 DSH 0.3.x
 
-**v1.1.9** 包含 Claude 标准价格表、写缓存独立单价、更安全的模型名匹配与未定价轮次处理，并统一宿主／客户端覆盖优先级、补齐成本分项及共享汇率估值。所有单币种报价使用同一个展示汇率；显式双币种原价不变。完整说明见 [v1.1.9 更新日志](./CHANGELOG_ZH.md)。
+**v1.1.10** 将全部 DSH client peer 范围放宽为 `>=0.1.0-rc.6 <0.4.0-0`，使 DSH 0.3 的插件准入校验可以接受插件，同时继续支持 0.1.x / 0.2.x 安装。可选 Cordis peer 接纳 4.2.0-alpha.4，React peer 接纳 19，与 0.3 client SDK 代际一致。完整说明见 [v1.1.10 更新日志](./CHANGELOG_ZH.md)。
 
-源码版本不代表 npm 已发布。使用下面的指定版本升级命令前，请先运行 `npm view dsh-usage-chart@1.1.9 version` 确认版本存在。升级后重启 `dsh web` 并刷新浏览器；无需迁移会话数据。
+源码版本不代表 npm 已发布。使用下面的指定版本升级命令前，请先运行 `npm view dsh-usage-chart@1.1.10 version` 确认版本存在。升级后重启 `dsh web` 并刷新浏览器；无需迁移会话数据。
 
 ## 安装
 
@@ -82,12 +83,12 @@ dsh plugin --profile web add dsh-usage-chart   # 安装并自动登记为 profil
 dsh web --profile web                          # 启动 DSH Web（已在运行时先停止再启动）
 ```
 
-**v1.1.9 发布后**更新：pnpm 对已安装的依赖重新 `add` 可能显示 `Already up to date`
+**v1.1.10 发布后**更新：pnpm 对已安装的依赖重新 `add` 可能显示 `Already up to date`
 而不升级，请用**显式版本**（推荐）或**先卸载再安装**：
 
 ```sh
 # 方式①：显式指定目标版本
-dsh plugin --profile web add dsh-usage-chart@1.1.9
+dsh plugin --profile web add dsh-usage-chart@1.1.10
 # 方式②：先移除再重装（回到最新版）
 dsh plugin --profile web remove dsh-usage-chart
 dsh plugin --profile web add dsh-usage-chart
@@ -100,7 +101,7 @@ dsh plugin --profile web add dsh-usage-chart
 
 > ⚠️ **未全局安装 dsh（报 `dsh: command not found` / PowerShell `无法将“dsh”项识别为…`）？
 > 把上面每条 `dsh` 都写成 `npx --yes @deepseek-ai/dsh`**，例如
-> `npx --yes @deepseek-ai/dsh plugin --profile web add dsh-usage-chart@1.1.9`
+> `npx --yes @deepseek-ai/dsh plugin --profile web add dsh-usage-chart@1.1.10`
 > （原因与解法见 [FAQ](#常见问题faq) 第一条）。
 
 ### 方式二：从 GitHub 安装（源码构建）
@@ -269,12 +270,15 @@ A：`npx @deepseek-ai/dsh` 是临时运行、不产生全局命令。请 `npm in
 并重开终端（Windows 还需确保 `npm config get prefix` 目录在 PATH）；或把每条 `dsh ...`
 换成 `npx --yes @deepseek-ai/dsh ...`。pnpm 缺失同理：`npm install -g pnpm`。
 
-**Q：安装时提示 `WARN missing peer react@^18.2.0`？**
+**Q：安装时提示可选 React peer 警告？**
 A：正常且无害——react 由 DSH Web 平台在浏览器端内置，profile 无需安装。插件 ≥ 0.1.1
-已把 react 标记为可选 peer，不再报警；0.1.0 的该警告可忽略。
+已把 react 标记为可选 peer（1.1.10 声明 `^18.2.0 || ^19.0.0`）；0.1.0 的该警告可忽略。
 
 **Q：DSH 0.2.x 提示 `dsh-usage-chart@1.1.7 与 DSH 0.2.1-rc.2 不兼容（要求 @deepseek-ai/dsh-client-locale >=0.1.0-rc.6 <0.2.0, ...）…`，是插件不兼容吗？**
-A：该警告来自 DSH 0.2.x 的**插件准入校验**，不是 DSH 装坏了，也不会丢数据：当插件的 `@deepseek-ai/dsh*` peer 范围不匹配当前运行时版本时 DSH 会拒绝加载，而截至 1.1.7 的插件声明的是仅 0.1.x 的范围。把插件升级到 **≥ 1.1.8**（`dsh plugin --profile web add dsh-usage-chart@1.1.9`）后重启 `dsh web`；若 DSH Web 页面已打开，再刷新页面即可。DSH 本身未受损，会话数据、成本记录与凭据均未丢失——插件只是没有被加载。
+A：该警告来自 DSH 的**插件准入校验**，不是 DSH 装坏了，也不会丢数据：当插件的 `@deepseek-ai/dsh*` peer 范围不匹配当前运行时版本时 DSH 会拒绝加载，而截至 1.1.7 的插件声明的是仅 0.1.x 的范围。把插件升级到 **≥ 1.1.8**（`dsh plugin --profile web add dsh-usage-chart@1.1.10`）后重启 `dsh web`；若 DSH Web 页面已打开，再刷新页面即可。DSH 本身未受损，会话数据、成本记录与凭据均未丢失——插件只是没有被加载。
+
+**Q：DSH 0.3.x 提示 `dsh-usage-chart@1.1.9` 的 DSH client peer 要求不兼容？**
+A：1.1.9 的清单上界是 `<0.3.0-0`，因此 DSH 0.3.x 会正确拒绝加载。请安装 **≥ 1.1.10**（`dsh plugin --profile web add dsh-usage-chart@1.1.10`），重启 `dsh web` 后刷新页面。1.1.10 声明 `<0.4.0-0`：接受 0.3.x 预发布，同时继续拦截未来的 0.4 预发布。
 
 **Q：网页端配了 API Key，余额仍显示 `–` 或「未配置」？**
 A：请确认插件版本 ≥ 0.1.1（0.1.1 起余额查询才走 DSH 凭据服务读取网页端密钥）；
@@ -317,30 +321,27 @@ node scripts/verify-render.mjs # 完整渲染验证（含明暗主题、中英�
 
 ## 维护者发布
 
-版本号为 **1.1.9**，内容已定稿。具体 npm 发布时间由维护者决定；源码版本或有日期的更新日志不代表 npm 已发布。两条发布路径**择一执行**，不要并行。
+版本号为 **1.1.10**，内容已定稿。具体 npm 发布时间由维护者决定；源码版本或有日期的更新日志不代表 npm 已发布。两条发布路径**择一执行**，不要并行。
 
 ### 手动发布 npm（本次方式）
 
-发布内容当前位于 `fix/pricing-currency-consistency`，尚未合并 `main`。请在你自己的仓库副本、工作区干净的前提下执行：
+发布内容已在当前工作区准备好，发布前必须先提交。请在你自己的仓库副本、工作区干净的前提下执行：
 
 ```sh
-git fetch origin
-git switch fix/pricing-currency-consistency
-git pull --ff-only origin fix/pricing-currency-consistency
 git status --short                       # 应无输出
-node -p "require('./package.json').version"  # 应为 1.1.9
+node -p "require('./package.json').version"  # 应为 1.1.10
 npm ci
 npm run verify
 npm pack --dry-run
-npm view dsh-usage-chart versions --json   # 确认 1.1.9 尚不存在
+npm view dsh-usage-chart versions --json   # 确认 1.1.10 尚不存在
 # 以下仅由维护者在检查无误后自行执行
 npm publish --access public
-npm view dsh-usage-chart@1.1.9 version     # 发布后应返回 1.1.9
+npm view dsh-usage-chart@1.1.10 version     # 发布后应返回 1.1.10
 ```
 
-如果工作区／版本不符合预期，或 npm 已存在 1.1.9，应停止，不要自动递增版本或尝试覆盖。`prepublishOnly` 会重跑验证，`prepare` 会重建被忽略的 `lib/`；检查包内运行时入口、类型声明和 README 图片，不要上传旧 tgz，也不要从之前的实现提交发布。npm 登录及可能的 2FA 提示由你直接处理，不要将凭据粘贴到聊天中。
+如果工作区／版本不符合预期，或 npm 已存在 1.1.10，应停止，不要自动递增版本或尝试覆盖。`prepublishOnly` 会重跑验证，`prepare` 会重建被忽略的 `lib/`；检查包内运行时入口、类型声明和 README 图片，不要上传旧 tgz，也不要从之前的实现提交发布。npm 登录及可能的 2FA 提示由你直接处理，不要将凭据粘贴到聊天中。
 
-双语日志的版本记录日期为 **2026-11-10（北京时间）**；若实际发布跨日，请在发布前同步调整。各支持版本线的干净 profile 安装结果应单独记录，单元测试或隔离合成宿主浏览器验证不能代替安装验收。用户升级后须重启 `dsh web` 并刷新浏览器；无需迁移会话数据。
+双语日志的版本记录日期为 **2026-12-12（北京时间）**；若实际发布跨日，请在发布前同步调整。各支持版本线的干净 profile 安装结果应单独记录，单元测试或隔离合成宿主浏览器验证不能代替安装验收。用户升级后须重启 `dsh web` 并刷新浏览器；无需迁移会话数据。
 
 ### 可选：GitHub Release 自动发布
 
@@ -397,12 +398,12 @@ dsh-usage-chart/
 
 | 组件 | 支持范围 |
 |---|---|
-| DSH | 声明的 peer 范围：`>=0.1.0-rc.6 <0.3.0-0`（0.1.x / 0.2.x）。DSH 0.2.x 在声明 `engines.dsh` 时优先按它判断，否则回退到匹配 `@deepseek-ai/dsh*` peer 范围；本插件有意保留 peer 回退，使每个客户端 SDK 包分别受版本门禁约束。`/usage` 优先通过 `snapshotEvents()` 读取事件，保留旧版 `events` 属性回退（`Session.events` 自 `0.1.2-rc.1` 起移除）。验证范围见下文。 |
+| DSH | 声明的 peer 范围：`>=0.1.0-rc.6 <0.4.0-0`（0.1.x / 0.2.x / 0.3.x）。DSH 在声明 `engines.dsh` 时优先按它判断，否则回退到匹配 `@deepseek-ai/dsh*` peer 范围；本插件有意保留 peer 回退，使每个客户端 SDK 包分别受版本门禁约束。`/usage` 优先通过 `snapshotEvents()` 读取事件，保留旧版 `events` 属性回退（`Session.events` 自 `0.1.2-rc.1` 起移除）。验证范围见下文。 |
 | Node.js | ≥ 20 |
-| Web UI | React 18 / `conversation.composer.dock` + `conversation.chat.assistant-actions` |
+| Web UI | React 18/19 / `conversation.composer.dock` + `conversation.chat.assistant-actions` |
 | 系统 | macOS、Linux、Windows（纯 JavaScript，无原生依赖） |
 
-v1.1.9 验证范围：Node 20.19.5 / 22.17.0 / 24.22.2 各 **85 项测试通过、0 跳过**，包括发布版本一致性测试；打包及隔离合成宿主浏览器回归通过（配置／实时汇率、保存后重载、CNY/USD、完整成本分项与英文窄屏）。这些都不是实际 DSH／干净 profile 安装验收。历史证据单独保留：v1.1.8 兼容性 PR 作者报告了 DSH 0.2.1-rc.2 链接构建冒烟，Claude PR 作者报告了 0.2.2-rc.1 应用包／接口／日志检查，均不等于当前版本在两条支持线上的干净 profile 安装认证。移除退役 runtime 注入后，仍未重跑 0.1.x 实机安装。
+v1.1.10 验证范围：Node 22.23.4 上 `npm run verify` **85 项测试全部通过、0 跳过**，包括发布版本与清单一致性测试。另以隔离 `DSH_HOME`、`@deepseek-ai/dsh@0.3.0-alpha.1`、本地链接构建和真实会话日志验证：插件通过准入并进入 `__DSH_BOOT__`，两个槽位均注册，输入框指示器与展开面板正常渲染，`/usage`、`/pricing`、`/meta`、`/rate` 请求无 4xx。这是已安装 0.3 的冒烟验证，不代表 npm 已发布，也不认证每一个 0.3 预发布版本。历史证据单独保留：v1.1.8 兼容性 PR 作者报告了 DSH 0.2.1-rc.2 链接构建冒烟，Claude PR 作者报告了 0.2.2-rc.1 应用包／接口／日志检查。移除退役 runtime 注入后，仍未重跑 0.1.x 实机安装。
 
 ## 社区与开源
 

@@ -18,11 +18,11 @@ import type { ContextBreakdownData } from './diagnose/context.ts'
 import { UsagePanel } from './UsagePanel.tsx'
 
 export interface DockUsageProps {
-  /** 会话快照选择器（framework 标准套件；0.1.x / 0.2.x 均由 ui-session 提供）。 */
+  /** 会话快照选择器（framework 标准套件；0.1.x – 0.3.x 均由 ui-session 提供）。 */
   useSession: <S>(selector: (s: ConversationSnapshot) => S) => S
-  /** chat 快照选择器（framework 标准套件；0.1.2+ / 0.2.x 由 ui-chat 提供，节点列表在 legacy.nodes）。 */
+  /** chat 快照选择器（framework 标准套件；0.1.2+ / 0.2.x / 0.3.x 由 ui-chat 提供，节点列表在 legacy.nodes）。 */
   useChat?: ChatNodesHook
-  /** 投影读取钩子（framework 标准套件；键名与载荷在 0.1.x / 0.2.x 不变）。 */
+  /** 投影读取钩子（framework 标准套件；键名与载荷在 0.1.x – 0.3.x 不变）。 */
   useProjection: (key: 'tokenUsage' | 'contextPressure' | 'contextBreakdown') => unknown
   sessionId: string
   /** 旧版（0.1.x）composer.dock owner props；0.2.x 不再传入，本插件不读取。 */

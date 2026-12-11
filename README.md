@@ -33,6 +33,7 @@ Click ▸ to open the dashboard panel:
 - **Session-cost aggregation (v1.1.7)** — Adds the host's per-round costs using each round's model and billing tier. While a new round is in progress, the indicator and panel share the fetched history plus a marked estimate for new tokens, then refresh the history after token updates pause. The model label follows the same current-history/live-node priority in both places.
 - **DSH 0.1.2+ and themed docks (v1.1.7)** — Reads conversation nodes from the independent `chat` source on newer DSH versions, with a legacy session-snapshot fallback; keeps the expanded panel anchored when a theme creates a fixed-position containing block.
 - **DSH 0.2.x client-SDK compatibility (v1.1.8)** — Declares client peer ranges spanning both DSH 0.1.x and 0.2.x (tested against 0.2.1-rc.2) so DSH 0.2.x's plugin admission gate accepts the plugin at startup; the retired `@deepseek-ai/dsh-client-runtime` peer is gone, and the assistant-node model identity now also reads the 0.2.x `providerMetadata` field (0.1.x `provenance` still preferred when present, `requestConfig` kept as the last fallback).
+- **DSH 0.3.x client-SDK compatibility (v1.1.10)** — Widens the client peer ranges to `<0.4.0-0` so DSH 0.3.x's plugin admission gate accepts the plugin, and admits the 0.3 generation's optional Cordis 4.2 / React 19 peers. Verified against an isolated `@deepseek-ai/dsh@0.3.0-alpha.1` Web profile: the plugin is present in the client boot graph, both slots register, and the dock indicator plus expanded panel render with the existing host routes.
 - **Peak / off-peak tiered billing (v1.0.1)** — Peak hours (Beijing time Monday–Friday 09:00–12:00 and 14:00–18:00, UTC 01:00–04:00 and 06:00–10:00) billed at 2× the off-peak rate; all other hours and weekends billed at off-peak rates; rounds bill automatically based on start time (or conservative peak if unknown); live red/green tag in the panel header.
 - **Official dual-currency list pricing (v1.0.1)** — Native CNY and USD quotes are preserved. Single-currency quotes (including Claude and user overrides) use one shared display FX rate across history, live estimates, charts and badges.
 - **Multi-currency display (v0.3 / v1.0.1)** — One-click toggle between USD and CNY (persisted in localStorage); indicator, panel, chart, and badges all follow.
@@ -57,15 +58,15 @@ Click ▸ to open the dashboard panel:
 ## Tech stack
 
 - **Language**: TypeScript source, compiled to DSH loadable JavaScript bundles
-- **Framework**: [Cordis](https://github.com/cordiverse/cordis) plugin model + React 18
+- **Framework**: [Cordis](https://github.com/cordiverse/cordis) plugin model + React 18/19
 - **Build**: esbuild (Host half = Node ESM; Client half = browser factory bundle matching DSH Web `PLATFORM_MODULES`)
 - **Visualization**: Zero-dependency handcrafted SVG (matches platform rendering, minimal footprint, ultra-stable)
 
-## v1.1.9 — Claude pricing and consistent cost valuation
+## v1.1.10 — DSH 0.3.x compatibility
 
-**v1.1.9** includes the Claude standard-price catalog, separate cache-write rates, safer model-id matching and explicit unpriced-round handling, plus consistent Host/Client override priority, complete cost breakdowns and shared FX valuation. All single-currency quotes use one display rate; explicit dual-currency prices remain unchanged. See [v1.1.9 changes and upgrade notes](./CHANGELOG.md).
+**v1.1.10** widens all DSH client peer ranges to `>=0.1.0-rc.6 <0.4.0-0`, allowing the DSH 0.3 plugin admission gate to accept the plugin while keeping 0.1.x and 0.2.x installable. The optional Cordis peer now admits 4.2.0-alpha.4 and React admits 19, matching the 0.3 client SDK generation. See [v1.1.10 changes and upgrade notes](./CHANGELOG.md).
 
-The source version is not proof of npm publication. Run `npm view dsh-usage-chart@1.1.9 version` before using the version-pinned upgrade command below. After upgrading, restart `dsh web` and reload the browser; no session-data migration is required.
+The source version is not proof of npm publication. Run `npm view dsh-usage-chart@1.1.10 version` before using the version-pinned upgrade command below. After upgrading, restart `dsh web` and reload the browser; no session-data migration is required.
 
 ## Install
 
@@ -81,11 +82,11 @@ dsh plugin --profile web add dsh-usage-chart   # installs and registers the prof
 dsh web --profile web                          # starts DSH Web (stop it first if already running)
 ```
 
-To update after **v1.1.9** is published: pnpm may print `Already up to date` when already installed — use an **explicit version** (recommended) or **remove then re-add**:
+To update after **v1.1.10** is published: pnpm may print `Already up to date` when already installed — use an **explicit version** (recommended) or **remove then re-add**:
 
 ```sh
 # Option ①: pin the target version explicitly
-dsh plugin --profile web add dsh-usage-chart@1.1.9
+dsh plugin --profile web add dsh-usage-chart@1.1.10
 # Option ②: remove, then re-add (back to latest)
 dsh plugin --profile web remove dsh-usage-chart
 dsh plugin --profile web add dsh-usage-chart
@@ -225,11 +226,14 @@ dsh web --profile web                             # restart; indicator and panel
 **Q: `dsh` is not found (`command not found` / PowerShell `The term 'dsh' is not recognized`)?**
 A: `npx @deepseek-ai/dsh` runs transiently and installs no global command. Run `npm install -g @deepseek-ai/dsh` and open a new terminal, or prefix commands with `npx --yes @deepseek-ai/dsh ...`. Missing pnpm is the same: `npm install -g pnpm`.
 
-**Q: Install shows `WARN missing peer react@^18.2.0`?**
-A: Harmless — react is provided by the DSH Web platform in the browser; the profile does not need it. Plugin ≥ 0.1.1 marks react as an optional peer.
+**Q: Install shows a warning about the optional React peer?**
+A: Harmless — react is provided by the DSH Web platform in the browser; the profile does not need it. Plugin ≥ 0.1.1 marks react as an optional peer (1.1.10 declares `^18.2.0 || ^19.0.0`).
 
 **Q: DSH 0.2.x warns `dsh-usage-chart@1.1.7 与 DSH 0.2.1-rc.2 不兼容（要求 @deepseek-ai/dsh-client-locale >=0.1.0-rc.6 <0.2.0, ...）…` — is the plugin incompatible?**
-A: That warning comes from DSH 0.2.x's **plugin admission gate**, not from a damaged DSH install and not from data loss: DSH refuses to load a plugin whose `@deepseek-ai/dsh*` peer ranges do not match the running runtime version, and plugin versions through 1.1.7 declared 0.1.x-only ranges. Upgrade the plugin to **≥ 1.1.8** (`dsh plugin --profile web add dsh-usage-chart@1.1.9`), then restart `dsh web` and reload the DSH Web page if it was already open. DSH itself was not damaged and no session data, costs, or credentials were lost — the plugin simply was not loaded.
+A: That warning comes from DSH's **plugin admission gate**, not from a damaged DSH install and not from data loss: DSH refuses to load a plugin whose `@deepseek-ai/dsh*` peer ranges do not match the running runtime version, and plugin versions through 1.1.7 declared 0.1.x-only ranges. Upgrade the plugin to **≥ 1.1.8** (`dsh plugin --profile web add dsh-usage-chart@1.1.10`), then restart `dsh web` and reload the DSH Web page if it was already open. DSH itself was not damaged and no session data, costs, or credentials were lost — the plugin simply was not loaded.
+
+**Q: DSH 0.3.x rejects `dsh-usage-chart@1.1.9` saying its DSH client peer requirements are incompatible?**
+A: The 1.1.9 manifest capped those peers at `<0.3.0-0`, so DSH 0.3.x correctly refused to load it. Install **≥ 1.1.10** (`dsh plugin --profile web add dsh-usage-chart@1.1.10`), restart `dsh web`, then reload the page. Version 1.1.10 declares `<0.4.0-0`, so 0.3.x prereleases are admitted while future 0.4 prereleases remain gated.
 
 **Q: The balance still shows `–` / "not configured" after setting the API key in the web UI?**
 A: Make sure the plugin is ≥ 0.1.1, then restart `dsh web`. As a stopgap, set `DEEPSEEK_API_KEY` or `config.apiKey`.
@@ -267,30 +271,27 @@ node scripts/verify-render.mjs # Full render verification (light/dark themes, ZH
 
 ## Maintainer releases
 
-The version is **1.1.9** and its content is finalized. The maintainer chooses when to publish it; a source version or dated changelog is not proof that npm already has the package. Use **one** publication path, not both at once.
+The version is **1.1.10** and its content is finalized. The maintainer chooses when to publish it; a source version or dated changelog is not proof that npm already has the package. Use **one** publication path, not both at once.
 
 ### Manual npm publication (this release)
 
-The release content is on `fix/pricing-currency-consistency`, not yet on `main`. In your own checkout, with a clean working tree:
+The release content is prepared in the current checkout and must be committed before publication. In your own checkout, with a clean working tree:
 
 ```sh
-git fetch origin
-git switch fix/pricing-currency-consistency
-git pull --ff-only origin fix/pricing-currency-consistency
 git status --short                       # must be clean
-node -p "require('./package.json').version"  # must print 1.1.9
+node -p "require('./package.json').version"  # must print 1.1.10
 npm ci
 npm run verify
 npm pack --dry-run
-npm view dsh-usage-chart versions --json   # confirm 1.1.9 is not already published
+npm view dsh-usage-chart versions --json   # confirm 1.1.10 is not already published
 # Maintainer only: after reviewing the checks above
 npm publish --access public
-npm view dsh-usage-chart@1.1.9 version     # must print 1.1.9 after publication
+npm view dsh-usage-chart@1.1.10 version     # must print 1.1.10 after publication
 ```
 
-Stop if the worktree/version is unexpected or npm already has 1.1.9; do not change versions or overwrite existing packages automatically. The `prepublishOnly` hook reruns verification and `prepare` rebuilds ignored `lib/` output. Inspect packaged runtime/type entries and README images; do not upload an old tarball or build from the earlier implementation commit. The maintainer handles npm sign-in and any 2FA prompts directly—never paste credentials into chat.
+Stop if the worktree/version is unexpected or npm already has 1.1.10; do not change versions or overwrite existing packages automatically. The `prepublishOnly` hook reruns verification and `prepare` rebuilds ignored `lib/` output. Inspect packaged runtime/type entries and README images; do not upload an old tarball or build from the earlier implementation commit. The maintainer handles npm sign-in and any 2FA prompts directly—never paste credentials into chat.
 
-Both changelogs use the version-record date **2026-11-10 (Asia/Shanghai)**. If publication occurs on a different day, update both before publishing. Record supported-runtime clean-profile tests separately; unit tests or the isolated synthetic-Host browser probe do not certify installation. Users must restart `dsh web` and reload the browser after upgrading. No session-data migration is required.
+Both changelogs use the version-record date **2026-12-12 (Asia/Shanghai)**. If publication occurs on a different day, update both before publishing. Record supported-runtime clean-profile tests separately; unit tests or the isolated synthetic-Host browser probe do not certify installation. Users must restart `dsh web` and reload the browser after upgrading. No session-data migration is required.
 
 ### Optional GitHub Release workflow
 
@@ -344,12 +345,12 @@ dsh-usage-chart/
 
 | Component | Supported |
 |---|---|
-| DSH | Declared peer range: `>=0.1.0-rc.6 <0.3.0-0` (0.1.x / 0.2.x). DSH 0.2.x prefers `engines.dsh` when present and falls back to matching the `@deepseek-ai/dsh*` peer ranges otherwise; this plugin deliberately stays on the peer fallback so each client-SDK package stays version-gated. The `/usage` route prefers `snapshotEvents()` with a legacy `events` fallback (`Session.events` was removed in `0.1.2-rc.1`). See validation scope below. |
+| DSH | Declared peer range: `>=0.1.0-rc.6 <0.4.0-0` (0.1.x / 0.2.x / 0.3.x). DSH prefers `engines.dsh` when present and falls back to matching the `@deepseek-ai/dsh*` peer ranges otherwise; this plugin deliberately stays on the peer fallback so each client-SDK package stays version-gated. The `/usage` route prefers `snapshotEvents()` with a legacy `events` fallback (`Session.events` was removed in `0.1.2-rc.1`). See validation scope below. |
 | Node.js | ≥ 20 |
-| Web UI | React 18 / `conversation.composer.dock` + `conversation.chat.assistant-actions` |
+| Web UI | React 18/19 / `conversation.composer.dock` + `conversation.chat.assistant-actions` |
 | OS | macOS, Linux, Windows (pure JavaScript, no native dependencies) |
 
-Validation scope for v1.1.9: Node 20.19.5 / 22.17.0 / 24.22.2 each pass **85 tests with zero skipped**, including the release-version consistency check. Package and isolated synthetic-Host browser regressions pass (configured/live FX, saved-rate reload, CNY/USD, complete cost components and English narrow layout). These are not actual DSH/clean-profile installation tests. Historical evidence remains separate: the v1.1.8 compatibility PR author reported a DSH 0.2.1-rc.2 linked-build smoke; the Claude PR author reported 0.2.2-rc.1 bundle/API/log checks. Neither certifies current clean-profile installation on both supported lines. No live 0.1.x installation has been re-run after the retired runtime injection was removed.
+Validation scope for v1.1.10: `npm run verify` passes **85 tests with zero skipped** on Node 22.23.4, including the release-version and manifest consistency checks. An isolated `DSH_HOME` with `@deepseek-ai/dsh@0.3.0-alpha.1`, a linked local build and a real session log admitted the plugin, included it in `__DSH_BOOT__`, registered both slots, and rendered the dock indicator plus expanded panel; `/usage`, `/pricing`, `/meta` and `/rate` calls returned without 4xx responses. This is an installed-0.3 smoke test, not an npm-publication proof or certification of every DSH 0.3 prerelease. Historical evidence remains separate: the v1.1.8 compatibility PR author reported a DSH 0.2.1-rc.2 linked-build smoke; the Claude PR author reported 0.2.2-rc.1 bundle/API/log checks. No live 0.1.x installation has been re-run after the retired runtime injection was removed.
 
 ## Community and open source
 
