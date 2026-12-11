@@ -53,6 +53,34 @@ export interface CredentialsService {
   resolve(ref: string): Promise<{ value: string; source?: string } | undefined>
 }
 
+/** dsh-deepseek-account 的平台钱包（充值余额或赠送余额）。 */
+export interface DeepSeekAccountWallet {
+  readonly currency: 'CNY' | 'USD'
+  readonly balance: string
+}
+
+/** dsh-deepseek-account `getBalance()` 的返回结构；null 表示未登录。 */
+export type DeepSeekAccountBalance =
+  | {
+    readonly status: 'ready'
+    readonly value: readonly DeepSeekAccountWallet[]
+    readonly bonusWallets: readonly DeepSeekAccountWallet[]
+  }
+  | { readonly status: 'failed' }
+
+/** dsh-deepseek-account 调用所需的 UI 身份元数据（不含凭据）。 */
+export interface DeepSeekAccountClientMetadata {
+  readonly version: string
+  readonly locale: string
+  readonly timezoneOffsetSeconds: number
+}
+
+/** dsh-deepseek-account 的宿主服务（DSH 0.3+，可选）。 */
+export interface DeepSeekAccountService {
+  /** 读取当前登录账号的充值钱包与赠送钱包；未登录时返回 null。 */
+  getBalance(client: DeepSeekAccountClientMetadata): Promise<DeepSeekAccountBalance | null>
+}
+
 /** cordis Context（本插件宿主半区用到的面：effect + get + webServer + sessions）。 */
 export interface Context {
   /** 注册一个资源释放器，插件卸载时执行。 */

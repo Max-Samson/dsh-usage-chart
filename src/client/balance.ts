@@ -14,7 +14,7 @@ export interface BalanceInfo {
 export interface BalanceData {
   ok: boolean
   apiKeyConfigured: boolean
-  source?: 'api'
+  source?: 'api' | 'account'
   reason?: 'no-api-key' | 'request-failed' | 'bad-response'
   message?: string
   isAvailable?: boolean
@@ -66,4 +66,28 @@ export function useBalance(autoload = true): { status: BalanceStatus; data: Bala
 /** 币种符号。 */
 export function currencySymbol(currency: string | undefined): string {
   return currency === 'USD' ? '$' : currency === 'CNY' ? '¥' : `${currency ?? ''} `
+}
+
+/**
+ * 格式化账户余额。平台账号钱包可能返回 16 位小数，展示时按官方账号面板的
+ * 两位小数规则收敛；不足一分钱显示 `<0.01`，避免指示器被超长小数撑开。
+ */
+export function formatBalanceAmount(amount: string): string {
+  const value = Number(amount)
+  if (!Number.isFinite(value)) return amount
+  if (value === 0) return '0.00'
+  if (value > 0 && value < 0.01) return '<0.01'
+  const text = Math.abs(value).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  return value < 0 ? `-${text}` : text
+}
+
+/** 多币种钱包中优先展示有余额的币种；全为零时保留第一个。 */
+export function primaryBalance<T extends { totalBalance: string }>(balances: readonly T[] | undefined): T | undefined {
+  return balances?.find((balance) => {
+    const value = Number(balance.totalBalance)
+    return Number.isFinite(value) && value > 0
+  }) ?? balances?.[0]
 }
