@@ -84,7 +84,10 @@ test('all exported runtime and type files exist after build', async () => {
 test('current release version is reflected in both changelogs and upgrade documentation', async () => {
   for (const file of ['CHANGELOG.md', 'CHANGELOG_ZH.md']) {
     const text = await readFile(new URL(`../${file}`, import.meta.url), 'utf8')
-    const firstVersion = text.match(/^## \[([^\]]+)\]/m)?.[1]
+    // 允许待发布修复置顶，但首个正式版本仍必须与 manifest 一致。
+    const firstVersion = [...text.matchAll(/^## \[([^\]]+)\]/gm)]
+      .map((match) => match[1])
+      .find((version) => !['Unreleased', 'Unreleased / 待发布'].includes(version))
     assert.equal(firstVersion, pkg.version, `${file}: first release must match package.json`)
   }
   for (const file of ['README.md', 'README_ZH.md']) {

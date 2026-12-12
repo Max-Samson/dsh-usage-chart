@@ -9,7 +9,7 @@
  * （快照 provenance / providerMetadata / requestConfig 与节点 time 推导）按高峰/空闲时段估算
  * 双币种成本，使成本视角在没有宿主历史时也能逐轮显示费用。
  */
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import type { CostCurrency, TokenUsageBuckets } from '../../pricing/calc.ts'
 import { costSplitAt, DEFAULT_CNY_PER_USD, ZERO_BUCKETS } from '../../pricing/calc.ts'
 import { nodeModelName, type ConversationNode } from '../snapshot.ts'
@@ -62,12 +62,12 @@ export function useObservedRounds(
   currency: CostCurrency,
   cnyPerUsd: number = DEFAULT_CNY_PER_USD,
 ): readonly ChartRound[] {
-  const ref = useRef<ObservedState>({
+  const [observed, setObserved] = useState<ObservedState>(() => ({
     prev: undefined,
     sealed: new Map(),
     openTurn: -1,
-    open: ZERO_BUCKETS,
-  })
+    open: { ...ZERO_BUCKETS },
+  }))
 
   const currentTurn = useMemo(() => {
     let m = 0
@@ -76,31 +76,44 @@ export function useObservedRounds(
   }, [nodes])
 
   useLayoutEffect(() => {
-    const r = ref.current
     if (totals === undefined) return
-    if (r.prev === undefined) {
-      r.prev = totals
-      r.openTurn = currentTurn
-      return
-    }
-    const delta: TokenUsageBuckets = {
-      uncachedInputTokens: Math.max(0, totals.uncachedInputTokens - r.prev.uncachedInputTokens),
-      outputTokens: Math.max(0, totals.outputTokens - r.prev.outputTokens),
-      cacheReadTokens: Math.max(0, totals.cacheReadTokens - r.prev.cacheReadTokens),
-      cacheWriteTokens: Math.max(0, totals.cacheWriteTokens - r.prev.cacheWriteTokens),
-    }
-    if (currentTurn !== r.openTurn) {
-      if (anyTokens(r.open)) r.sealed.set(r.openTurn, r.open)
-      r.openTurn = currentTurn
-      r.open = ZERO_BUCKETS
-    }
-    if (anyTokens(delta)) {
-      r.open.uncachedInputTokens += delta.uncachedInputTokens
-      r.open.outputTokens += delta.outputTokens
-      r.open.cacheReadTokens += delta.cacheReadTokens
-      r.open.cacheWriteTokens += delta.cacheWriteTokens
-    }
-    r.prev = totals
+    // 用不可变状态发布提交后的快照，layout 更新在绘制前重新派生最终样本。
+    // updater 必须纯净：StrictMode 重放不能重复累加或污染已封存轮次。
+    setObserved((previous) => {
+      if (previous.openTurn === currentTurn && previous.prev !== undefined
+        && previous.prev.uncachedInputTokens === totals.uncachedInputTokens
+        && previous.prev.outputTokens === totals.outputTokens
+        && previous.prev.cacheReadTokens === totals.cacheReadTokens
+        && previous.prev.cacheWriteTokens === totals.cacheWriteTokens) return previous
+      if (previous.prev === undefined) {
+        return { ...previous, prev: { ...totals }, openTurn: currentTurn }
+      }
+      const delta: TokenUsageBuckets = {
+        uncachedInputTokens: Math.max(0, totals.uncachedInputTokens - previous.prev.uncachedInputTokens),
+        outputTokens: Math.max(0, totals.outputTokens - previous.prev.outputTokens),
+        cacheReadTokens: Math.max(0, totals.cacheReadTokens - previous.prev.cacheReadTokens),
+        cacheWriteTokens: Math.max(0, totals.cacheWriteTokens - previous.prev.cacheWriteTokens),
+      }
+      const changedTurn = currentTurn !== previous.openTurn
+      let sealed = previous.sealed
+      if (changedTurn && anyTokens(previous.open)) {
+        sealed = new Map(sealed)
+        sealed.set(previous.openTurn, { ...previous.open })
+      }
+      // 每轮独立桶；ZERO_BUCKETS 仅作为模板，绝不原地累加。
+      const open = changedTurn ? ZERO_BUCKETS : previous.open
+      return {
+        prev: { ...totals },
+        sealed,
+        openTurn: currentTurn,
+        open: {
+          uncachedInputTokens: open.uncachedInputTokens + delta.uncachedInputTokens,
+          outputTokens: open.outputTokens + delta.outputTokens,
+          cacheReadTokens: open.cacheReadTokens + delta.cacheReadTokens,
+          cacheWriteTokens: open.cacheWriteTokens + delta.cacheWriteTokens,
+        },
+      }
+    })
   }, [totals, currentTurn])
 
   return useMemo(() => {
@@ -109,14 +122,13 @@ export function useObservedRounds(
     const pushRound = (turn: number, buckets: TokenUsageBuckets): void => {
       rounds.push(toObservedRound(turn, buckets, metaByTurn.get(turn), pricing, currency, cnyPerUsd))
     }
-    for (const [turn, buckets] of ref.current.sealed) {
+    for (const [turn, buckets] of observed.sealed) {
       pushRound(turn, buckets)
     }
     rounds.sort((a, b) => a.turn - b.turn)
-    pushRound(ref.current.openTurn, ref.current.open)
+    pushRound(observed.openTurn, observed.open)
     return rounds
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [totals, currentTurn, pricing, currency, nodes, cnyPerUsd])
+  }, [observed, pricing, currency, nodes, cnyPerUsd])
 }
 
 /** 观测增量转 ChartRound：模型/开始时刻/成本从快照 + 节点推导（快照不可用时如实标注 cost 为 null）。 */

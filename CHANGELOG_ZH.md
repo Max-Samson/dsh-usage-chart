@@ -3,6 +3,19 @@
 本文件记录本项目所有重要变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。英文版见 [CHANGELOG.md](./CHANGELOG.md)。
 
+## [Unreleased / 待发布]
+
+### 修复
+
+- 余额只接收最新请求响应，并在 effect 清理／重建时失效旧请求；旧成功／失败不能覆盖当前结果或延长成功缓存。
+- 空会话余额失败后保留余额重试按钮和面板入口。
+- 本页观测回退轮次使用独立 token 桶，并在绘制前发布最终样本；无需等待下一次投影更新即可显示最新逐轮 token 与估算成本。
+
+### 验证范围
+
+- 新增模拟 hook 生命周期与静态渲染回归测试；真实账号及 DSH 干净 profile 验证独立记录。不改变余额自动刷新、定价、宿主计费或发布行为。
+- Node 20.20.2／22.24.0／24.24.0：`npm run verify` 132 项通过、0 跳过；Node 24 `npm pack --dry-run` 通过。隔离 React 18 + Chromium StrictMode 合成探针验证响应顺序与最终逐轮快照，不连接 DSH 服务或账号。
+
 ## [1.1.10] - 2026-12-12
 
 ### 修复
