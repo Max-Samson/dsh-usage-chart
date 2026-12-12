@@ -131,7 +131,11 @@ async function balanceResponse(extraCtx = {}, config = {}) {
   const routes = new Map()
   apply({
     effect(setup) { disposers.push(setup()) },
-    get(name) { return name === 'credentials' ? extraCtx.credentials : undefined },
+    get(name) {
+      if (name === 'credentials') return extraCtx.credentials
+      if (name === 'deepseekAccount') return extraCtx.deepseekAccount
+      return undefined
+    },
     webServer: { register(route) { routes.set(route.path, route); return () => {} } },
     sessions: { get() { return undefined } },
     ...extraCtx,
@@ -152,11 +156,21 @@ test('balance route resolves the API key through the credentials service', async
 })
 
 test('balance route prefers config.apiKey over the credentials service', async () => {
+  let accountCalls = 0
   const { body } = await balanceResponse(
-    { credentials: { resolve: async () => { throw new Error('should not be called') } } },
+    {
+      credentials: { resolve: async () => { throw new Error('should not be called') } },
+      deepseekAccount: {
+        getBalance: async () => {
+          accountCalls++
+          return { status: 'ready', value: [{ currency: 'CNY', balance: '1' }], bonusWallets: [] }
+        },
+      },
+    },
     { apiKey: 'sk-from-config' },
   )
   assert.equal(body.apiKeyConfigured, true)
+  assert.equal(accountCalls, 0, 'API key 分支不应再调用账号余额服务')
 })
 
 /** 临时移除/恢复 process.env.DEEPSEEK_API_KEY，隔离「无密钥」用例与宿主环境。 */
@@ -185,6 +199,62 @@ test('balance route falls back to $DEEPSEEK_API_KEY when no credentials/config k
     assert.equal(recorder.status, 200)
     assert.equal(body.apiKeyConfigured, true, '应解析到环境变量密钥')
     assert.equal(body.reason, 'request-failed') // 回环端口拒绝连接：证明拿到了密钥并尝试了请求
+  })
+})
+
+test('balance route falls back to the signed-in DeepSeek account when no API key exists', async () => {
+  await withEnvKey(undefined, async () => {
+    let metadata
+    const { recorder, body } = await balanceResponse({
+      deepseekAccount: {
+        getBalance: async (client) => {
+          metadata = client
+          return {
+            status: 'ready',
+            value: [{ currency: 'CNY', balance: '12.34' }],
+            bonusWallets: [{ currency: 'CNY', balance: '0.66' }],
+          }
+        },
+      },
+    })
+    assert.equal(recorder.status, 200)
+    assert.equal(body.ok, true)
+    assert.equal(body.source, 'account')
+    assert.equal(body.apiKeyConfigured, false)
+    assert.equal(body.isAvailable, true)
+    assert.deepEqual(body.balances, [{
+      currency: 'CNY',
+      totalBalance: '13.00',
+      toppedUpBalance: '12.34',
+      grantedBalance: '0.66',
+    }])
+    assert.equal(metadata.locale, 'en-US')
+    assert.equal(typeof metadata.version, 'string')
+    assert.ok(metadata.version.length > 0)
+    assert.equal(Number.isInteger(metadata.timezoneOffsetSeconds), true)
+  })
+})
+
+test('balance route reports no-api-key when the DeepSeek account is signed out', async () => {
+  await withEnvKey(undefined, async () => {
+    const { body } = await balanceResponse({
+      deepseekAccount: { getBalance: async () => null },
+    })
+    assert.equal(body.ok, false)
+    assert.equal(body.apiKeyConfigured, false)
+    assert.equal(body.reason, 'no-api-key')
+  })
+})
+
+test('balance route surfaces a signed-in DeepSeek account balance failure', async () => {
+  await withEnvKey(undefined, async () => {
+    const { body } = await balanceResponse({
+      deepseekAccount: { getBalance: async () => ({ status: 'failed' }) },
+    })
+    assert.equal(body.ok, false)
+    assert.equal(body.source, 'account')
+    assert.equal(body.apiKeyConfigured, false)
+    assert.equal(body.reason, 'request-failed')
   })
 })
 

@@ -52,6 +52,8 @@ export interface UiCopy {
   costExplainer: string
   roundEmpty: string
   accountBalance: string
+  balanceSourceAccount: string
+  balanceSourceApi: string
   loadingBalance: string
   balanceEnough: string
   balanceLow: string
@@ -142,7 +144,7 @@ export interface UiCopy {
 const COPY: Record<UiLocale, UiCopy> = {
   zh: {
     input: '输入', output: '输出', cache: '缓存', cost: '成本', balance: '余额', usage: '用量',
-    expandUsage: '展开用量面板', collapseUsage: '收起用量面板', retryBalanceTitle: '点击重试余额查询', officialBalanceTitle: '余额来自官方接口',
+    expandUsage: '展开用量面板', collapseUsage: '收起用量面板', retryBalanceTitle: '点击重试余额查询', officialBalanceTitle: '余额来自 DeepSeek 账号或官方 API',
     usageDetails: '会话用量详情', sessionUsage: '会话用量', billedInput: '计费输入', cacheHit: '缓存命中', contextUsage: '上下文占用', unavailable: '暂无',
     sessionEmpty: '发送消息后，这里会显示当前会话的 Token 用量。',
     costEstimate: '成本估算', inputCost: '输入', outputCost: '输出',
@@ -154,7 +156,7 @@ const COPY: Record<UiLocale, UiCopy> = {
     totalModeTitle: '按实际 Token 总量比较各轮消耗', compositionModeTitle: '将每轮统一为 100%，比较 Token 构成', costModeTitle: '按各桶 × 单价堆叠成本，柱顶为所选币种金额（按高峰/空闲时段计价）', refresh: '刷新',
     roundExplainer: '每根柱代表一轮提问与回答', totalExplainer: '柱高表示本轮 Token 总量', compositionExplainer: '每根柱统一为 100%，仅比较 Token 构成', costExplainer: '柱高表示本轮估算成本（按刊例价）',
     roundEmpty: '发送消息后，这里会按轮次绘制 Token 用量。',
-    accountBalance: '账户余额', loadingBalance: '正在查询账户余额', balanceEnough: '余额充足', balanceLow: '余额不足',
+    accountBalance: '账户余额', balanceSourceAccount: 'DeepSeek 账号', balanceSourceApi: 'DeepSeek API', loadingBalance: '正在查询账户余额', balanceEnough: '余额充足', balanceLow: '余额不足',
     currency: '币种',
     currencyToggleLabel: '成本显示币种',
     currencyToggleUsdTitle: '成本按美元（USD）显示，选择会在本浏览器中记住',
@@ -162,7 +164,7 @@ const COPY: Record<UiLocale, UiCopy> = {
     refreshRate: '刷新汇率', refreshingRate: '获取中…', refreshRateTitle: '获取并保存最新汇率，重算所有单币种报价的展示成本',
     rateLive: (rate, time) => `实时汇率已更新：1 USD = ${rate} CNY（${time} 获取，已保存上次成功值）`,
     rateError: (rate) => `实时汇率获取失败（网络不可达或汇率源被拦截），沿用 1 USD = ${rate} CNY。可在 config.fxUrl 配置其他汇率源。`,
-    toppedUp: '充值', granted: '赠送', noApiKey: '未配置 DEEPSEEK_API_KEY（或插件 config.apiKey），无法查询余额。',
+    toppedUp: '充值', granted: '赠送', noApiKey: '未检测到 DeepSeek 账号登录或 API Key。请先登录 DeepSeek 账号，或配置 DEEPSEEK_API_KEY（插件 config.apiKey / 网页端 API Key）。',
     balanceError: (message) => `余额查询失败：${message}`, unknown: '未知错误', retry: '重试', balanceIdle: '点击输入框下方的余额信息即可查询。',
     historySource: (count) => `来自会话日志，完整历史，共 ${count} 轮${count > 12 ? '，可左右滑动查看更早轮次' : ''}`,
     historyFallback: (error) => `宿主历史不可用（${error}），已回退到本页观测增量。`, historyLoading: '加载会话日志历史…',
@@ -213,7 +215,7 @@ const COPY: Record<UiLocale, UiCopy> = {
   },
   en: {
     input: 'Input', output: 'Output', cache: 'Cache', cost: 'Cost', balance: 'Balance', usage: 'Usage',
-    expandUsage: 'Expand usage panel', collapseUsage: 'Collapse usage panel', retryBalanceTitle: 'Retry balance query', officialBalanceTitle: 'Balance from the official API',
+    expandUsage: 'Expand usage panel', collapseUsage: 'Collapse usage panel', retryBalanceTitle: 'Retry balance query', officialBalanceTitle: 'Balance from the DeepSeek account or official API',
     usageDetails: 'Session usage details', sessionUsage: 'Session usage', billedInput: 'Billed input', cacheHit: 'Cache hit', contextUsage: 'Context used', unavailable: 'N/A',
     sessionEmpty: 'Token usage will appear after you send a message.',
     costEstimate: 'Estimated cost', inputCost: 'Input', outputCost: 'Output',
@@ -225,7 +227,7 @@ const COPY: Record<UiLocale, UiCopy> = {
     totalModeTitle: 'Compare rounds by actual Token usage', compositionModeTitle: 'Normalize each round to 100% and compare Token mix', costModeTitle: 'Stack cost by bucket × unit price; bar top shows the selected currency (peak/off-peak tiered)', refresh: 'Refresh',
     roundExplainer: 'Each bar represents one prompt and response', totalExplainer: 'Bar height shows total Tokens for the round', compositionExplainer: 'Each bar is normalized to 100% to compare Token mix', costExplainer: 'Bar height shows the estimated cost of the round',
     roundEmpty: 'Per-round Token usage will appear after you send a message.',
-    accountBalance: 'Account balance', loadingBalance: 'Loading account balance', balanceEnough: 'Available', balanceLow: 'Insufficient',
+    accountBalance: 'Account balance', balanceSourceAccount: 'DeepSeek account', balanceSourceApi: 'DeepSeek API', loadingBalance: 'Loading account balance', balanceEnough: 'Available', balanceLow: 'Insufficient',
     currency: 'Currency',
     currencyToggleLabel: 'Cost display currency',
     currencyToggleUsdTitle: 'Show cost in USD; remembered in this browser',
@@ -233,7 +235,7 @@ const COPY: Record<UiLocale, UiCopy> = {
     refreshRate: 'Refresh rate', refreshingRate: 'Fetching…', refreshRateTitle: 'Fetch and save the latest FX rate; revalue all single-currency quotes',
     rateLive: (rate, time) => `Live rate updated: 1 USD = ${rate} CNY (fetched at ${time}; last successful rate saved)`,
     rateError: (rate) => `Could not fetch the live rate (network unreachable or the FX source is blocked); keeping 1 USD = ${rate} CNY. Configure config.fxUrl for another source.`,
-    toppedUp: 'Topped up', granted: 'Granted', noApiKey: 'DEEPSEEK_API_KEY (or plugin config.apiKey) is not configured, so the balance cannot be queried.',
+    toppedUp: 'Topped up', granted: 'Granted', noApiKey: 'No DeepSeek account sign-in or API key was found. Sign in to DeepSeek, or configure DEEPSEEK_API_KEY (plugin config.apiKey / Web Models page).',
     balanceError: (message) => `Balance query failed: ${message}`, unknown: 'Unknown error', retry: 'Retry', balanceIdle: 'Select the balance below the composer to query it.',
     historySource: (count) => `Full history from the session log · ${count} rounds${count > 12 ? '; scroll horizontally for earlier rounds' : ''}`,
     historyFallback: (error) => `Host history unavailable (${error}); showing usage observed on this page.`, historyLoading: 'Loading session history…',

@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { PriceTierId, TokenUsageBuckets } from '../pricing/calc.ts'
 import { billedInputTokens, cacheHitPercent, formatMoney, formatPricePerM, formatTokens, tierAt } from '../pricing/calc.ts'
-import { currencySymbol, type BalanceData, type BalanceStatus } from './balance.ts'
+import { currencySymbol, formatBalanceAmount, primaryBalance, type BalanceData, type BalanceStatus } from './balance.ts'
 import { refreshLiveRate, setDisplayCurrency, useDisplayCurrency } from './currency.ts'
 import { RoundBars, type RoundChartMode } from './chart/RoundBars.tsx'
 import { HStack, Legend, SEGMENT_COLORS, tokenLegend } from './charts.tsx'
@@ -100,7 +100,7 @@ export function UsagePanel(props: UsagePanelProps): JSX.Element {
   const cacheHit = cacheHitPercent(totals)
   const hasTokens = billedInputTokens(totals) > 0 || totals.outputTokens > 0
 
-  const balance = data?.balances?.[0]
+  const balance = primaryBalance(data?.balances)
 
   const chartSourceNote = historyRounds !== null
     ? copy.historySource(chartRounds.length)
@@ -334,19 +334,19 @@ export function UsagePanel(props: UsagePanelProps): JSX.Element {
       <section className="duc-section">
         <div className="duc-section-head">
           <h4>{copy.accountBalance}</h4>
-          <span className="duc-section-meta">DeepSeek API</span>
+          <span className="duc-section-meta">{data?.source === 'account' ? copy.balanceSourceAccount : copy.balanceSourceApi}</span>
         </div>
         {status === 'loading' && <div className="duc-balance-skeleton" aria-label={copy.loadingBalance}><i /><span /></div>}
         {status === 'ok' && balance !== undefined && (
           <div className="duc-bal">
             <div className="duc-balance-primary">
-              <span className="amount">{currencySymbol(balance.currency)}{balance.totalBalance}</span>
+              <span className="amount">{currencySymbol(balance.currency)}{formatBalanceAmount(balance.totalBalance)}</span>
               <span className={data?.isAvailable ? 'duc-status-ok' : 'duc-status-warn'}>{data?.isAvailable ? copy.balanceEnough : copy.balanceLow}</span>
             </div>
             <div className="duc-balance-breakdown">
               <span>{copy.currency} <b>{balance.currency}</b></span>
-              <span>{copy.toppedUp} <b>{balance.toppedUpBalance}</b></span>
-              <span>{copy.granted} <b>{balance.grantedBalance}</b></span>
+              <span>{copy.toppedUp} <b>{formatBalanceAmount(balance.toppedUpBalance)}</b></span>
+              <span>{copy.granted} <b>{formatBalanceAmount(balance.grantedBalance)}</b></span>
             </div>
           </div>
         )}

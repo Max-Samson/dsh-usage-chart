@@ -14,7 +14,7 @@ export interface BalanceInfo {
 export interface BalanceData {
   ok: boolean
   apiKeyConfigured: boolean
-  source?: 'api'
+  source?: 'api' | 'account'
   reason?: 'no-api-key' | 'request-failed' | 'bad-response'
   message?: string
   isAvailable?: boolean
@@ -66,4 +66,45 @@ export function useBalance(autoload = true): { status: BalanceStatus; data: Bala
 /** 币种符号。 */
 export function currencySymbol(currency: string | undefined): string {
   return currency === 'USD' ? '$' : currency === 'CNY' ? '¥' : `${currency ?? ''} `
+}
+
+/**
+ * 按官方账号面板规则展示：正余额截断两位，小额正余额显示 `<0.01`；
+ * 负余额四舍五入两位，且非零欠款至少显示 `-0.01`。币种符号由调用方拼接。
+ */
+export function formatBalanceAmount(amount: string): string {
+  const match = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(amount.trim())
+  if (match === null || (match[2] === '' && !match[3])) return amount
+  const integer = match[2] ?? ''
+  const fraction = match[3] ?? ''
+  const exponent = Number(match[4] ?? 0)
+  // 保留非法/溢出输入的原文；不按指数展开极长字符串。
+  if (!Number.isSafeInteger(exponent) || !Number.isFinite(Number(amount))) return amount
+  const digits = integer + fraction
+  if (!/[1-9]/.test(digits)) return '0.00'
+
+  // 只移动“分”的切分位置，不将金额转为浮点数，避免长小数跨越分界。
+  // 极小科学计数法无需补齐所有前导零，也不会下溢成零余额。
+  const centsEnd = integer.length + exponent + 2
+  let cents = centsEnd <= 0 ? 0n : BigInt(digits.slice(0, centsEnd).padEnd(centsEnd, '0'))
+  const negative = match[1] === '-'
+  if (negative) {
+    const nextDigit = centsEnd < 0 ? '0' : (digits[centsEnd] ?? '0')
+    if (nextDigit >= '5') cents += 1n
+    if (cents === 0n) cents = 1n
+  } else if (cents === 0n) {
+    return '<0.01'
+  }
+
+  // BigInt 保留大额整数精度；沿用本地化千位分组和固定两位小数。
+  const text = `${(cents / 100n).toLocaleString()}.${(cents % 100n).toString().padStart(2, '0')}`
+  return negative ? `-${text}` : text
+}
+
+/** 多币种钱包中优先展示有余额的币种；全为零时保留第一个。 */
+export function primaryBalance<T extends { totalBalance: string }>(balances: readonly T[] | undefined): T | undefined {
+  return balances?.find((balance) => {
+    const value = Number(balance.totalBalance)
+    return Number.isFinite(value) && value > 0
+  }) ?? balances?.[0]
 }

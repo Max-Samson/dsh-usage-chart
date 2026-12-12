@@ -79,7 +79,7 @@ test('session cost sums each round in its own currency and carries the estimate 
 async function loadIndicator() {
   const mocks = new Map([
     ['react', 'import { useEffect, useMemo, useRef, useState } from "react"; export { useEffect, useMemo, useRef, useState }; export const useLayoutEffect = useEffect'],
-    ['./balance.ts', 'export const currencySymbol = () => "$"; export const useBalance = () => ({ status: "idle", data: null, load: async () => {} })'],
+    ['./balance.ts', 'export const currencySymbol = () => "$"; export const formatBalanceAmount = (value) => value; export const primaryBalance = (balances) => balances?.[0]; export const useBalance = () => ({ status: "idle", data: null, load: async () => {} })'],
     ['./currency.ts', 'export const useDisplayCurrency = () => ({ currency: "usd" })'],
     ['./i18n.ts', 'export const useUiLocale = () => "en"; export const getUiCopy = () => ({ input: "Input", output: "Output", cache: "Cache", cost: "Cost", balance: "Balance", usage: "Usage", expandUsage: "Expand", collapseUsage: "Collapse", officialBalanceTitle: "Balance" })'],
     ['./pricing-api.ts', 'export const usePricing = () => ({ table: {} }); export const resolveCost = (_table, usage) => ({ split: { input: 0, cacheRead: 0, output: usage.outputTokens * 0.1, total: usage.outputTokens * 0.1 }, estimated: false })'],
