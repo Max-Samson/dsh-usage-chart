@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). 中文版见 [CHANGELOG_ZH.md](./CHANGELOG_ZH.md).
 
+## [Unreleased]
+
+### Fixed
+
+- Balance requests accept only the latest response, including across effect cleanup/replay; stale success or failure cannot overwrite the current result or extend the success cache.
+- Empty sessions retain the balance retry button and panel entry after a balance error.
+- Page-observed fallback rounds own independent token buckets and publish the final sample before paint, keeping per-turn tokens and estimated costs current without another projection update.
+
+### Validation scope
+
+- Added mocked-hook lifecycle and static-render regressions. Real-account and clean-profile DSH checks are separate; no balance auto-refresh, pricing, host billing or release behavior is changed.
+- Node 20.20.2 / 22.24.0 / 24.24.0: `npm run verify` passes 132 tests, zero skipped; `npm pack --dry-run` passes on Node 24. An isolated React 18 + Chromium StrictMode probe confirms response ordering and final per-turn snapshots with synthetic data (no DSH server or account).
+
 ## [1.1.10] - 2026-12-12
 
 ### Fixed

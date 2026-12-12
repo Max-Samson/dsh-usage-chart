@@ -197,8 +197,8 @@ export function UsageIndicator(props: DockUsageProps): JSX.Element | null {
     }
   }, [expanded])
 
-  // 全空时保持隐藏（与官方 StatsLine 的零数据策略一致）。
-  if (!hasTokens && model === undefined && balanceStatus !== 'ok' && balanceStatus !== 'loading' && !expanded) {
+  // 仅 idle 且全空时隐藏；余额失败仍保留重试与面板入口。
+  if (!hasTokens && model === undefined && balanceStatus === 'idle' && !expanded) {
     return null
   }
 

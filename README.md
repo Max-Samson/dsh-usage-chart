@@ -131,6 +131,8 @@ dsh web --profile web
 
 ### Balance query configuration
 
+Balance loads on mount and on manual retry; a successful result is reused for 60 seconds when load is called (not a background refresh timer). Concurrent loads accept only the latest result. Even an empty session keeps the retry and panel controls after an error. Page-observed fallback charts use independent per-turn snapshots and include the final token/cost sample without waiting for another update. This does not change authoritative host history or billing.
+
 The balance query needs a DeepSeek API key, resolved per request in this order (no restart needed):
 
 1. **DSH Web settings (recommended, requires plugin ≥ 0.1.1)**: configure the DeepSeek API key under Settings → Models. The plugin reads the same key through the DSH credentials service (`.credentials.yaml` user layer); no extra setup is required.

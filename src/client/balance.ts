@@ -28,21 +28,24 @@ const CACHE_MS = 60_000
 export function useBalance(autoload = true): { status: BalanceStatus; data: BalanceData | null; load: () => Promise<void> } {
   const [status, setStatus] = useState<BalanceStatus>('idle')
   const [data, setData] = useState<BalanceData | null>(null)
-  const lastOk = useRef(0)
+  const lastOk = useRef<number | null>(null)
+  const requestVersion = useRef(0)
   const mounted = useRef(true)
 
   const load = useCallback(async () => {
-    if (data !== null && data.ok && Date.now() - lastOk.current < CACHE_MS) return
+    if (!mounted.current || (lastOk.current !== null && Date.now() - lastOk.current < CACHE_MS)) return
+    // 只接收最新请求；旧成功/失败都不能覆盖新余额或延长成功缓存。
+    const version = ++requestVersion.current
     setStatus('loading')
     try {
       const res = await fetch('/dsh-usage-chart/balance', { headers: { Accept: 'application/json' } })
       const body = (await res.json()) as BalanceData
-      if (!mounted.current) return
+      if (!mounted.current || version !== requestVersion.current) return
       setData(body)
       setStatus(body.ok ? 'ok' : 'error')
       if (body.ok) lastOk.current = Date.now()
     } catch (error) {
-      if (!mounted.current) return
+      if (!mounted.current || version !== requestVersion.current) return
       setData({
         ok: false,
         apiKeyConfigured: false,
@@ -51,12 +54,16 @@ export function useBalance(autoload = true): { status: BalanceStatus; data: Bala
       })
       setStatus('error')
     }
-  }, [data])
+  }, [])
 
   useEffect(() => {
     mounted.current = true
     if (autoload) void load()
-    return () => { mounted.current = false }
+    return () => {
+      mounted.current = false
+      // StrictMode 的 effect 重建也必须使上一生命周期的响应失效。
+      requestVersion.current++
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

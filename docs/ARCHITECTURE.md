@@ -162,3 +162,9 @@ HistoryStore = { appendSample(round), queryRange(from,to) }   // 接口
 ---
 
 *本文件与 ROADMAP.md 配套：ROADMAP 定「做什么」，本文定「模块长什么样、接缝在哪、怎么测」。实施时按 §2 模块地图落文件，按 §4 补测试。*
+
+### Client lifecycle regression boundaries
+
+- `balance.ts` 用请求序号接收最新响应；effect cleanup 递增序号，避免 StrictMode 重建后旧请求回写。成功时间戳只由被接收的成功响应更新；60 秒仅是手动加载缓存门限，不是定时刷新，也不表示账户切换自动失效。
+- `rounds/observed.ts` 用不可变 state 保存 baseline、封存轮次和开轮桶；layout effect 用纯 updater 发布增量，触发绘制前重新派生。桶不与 `ZERO_BUCKETS` 或其他轮次／实例共享可变引用；定价／币种变化仅重算视图，不重复记账。权威 HistoryFeed 独立不变。
+- `tests/client-lifecycle.test.mjs` 在真实业务模块上模拟 hook 提交与 effect 重建，并静态渲染空会话指示器；它不替代真实 React 浏览器交互或 DSH 安装验收。
