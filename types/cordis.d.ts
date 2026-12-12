@@ -2,7 +2,7 @@
  * 最小 cordis Context 声明（自包含 vendored 类型，仅宿主半区使用）。
  *
  * 说明：本插件不把 DSH 内部包作为运行时/类型依赖（它们由运行中的 DSH 提供），
- * 因此按 DSH 0.1.x – 0.2.x 实际暴露的宿主 API 形状 vendored 了所需的最小类型；
+ * 因此按 DSH 0.1.x – 0.3.x 实际暴露的宿主 API 形状 vendored 了所需的最小类型；
  * 客户端半区的类型是 `src/client/context.ts`（同样自包含，见该文件）。
  * 宿主代码只做 type-only import，构建时被擦除，不影响运行。
  */

@@ -2,11 +2,11 @@
  * 浏览器端 DSH Client Context 的最小声明（自包含，不依赖退役的
  * `@deepseek-ai/dsh-client-runtime`，也不引用未随插件发布的 vendored 类型）。
  *
- * DSH 0.1.x 与 0.2.x 的客户端插件都运行在 cordis Context 上；本插件只使用
+ * DSH 0.1.x、0.2.x 与 0.3.x 的客户端插件都运行在 cordis Context 上；本插件只使用
  * `slots`（槽位注册）与 `locale`（活动语言订阅）两个服务，它们在
- * 0.1.0-rc.6 – 0.2.1-rc.2 间保持同一形状：
+ * 0.1.0-rc.6 – 0.3.0-alpha.1 间保持同一形状：
  *  - 0.1.x：由 dsh-client-runtime / dsh-client-ui-slots 提供；
- *  - 0.2.x：dsh-client-runtime 退役，服务改由 dsh-client-ui-renderer 的
+ *  - 0.2.x / 0.3.x：dsh-client-runtime 退役，服务改由 dsh-client-ui-renderer 的
  *    SlotRegistry 与 dsh-client-locale 提供，注册/订阅接口不变。
  * 这里声明的是插件实际用到的子集；真实类型以运行时 DSH 为准。
  */
@@ -17,7 +17,7 @@ export interface ClientSlotRegisterOptions {
   id?: string
   order?: number
   priority?: number
-  /** 诊断用途的注册者标签（0.1.x / 0.2.x 均接受）。 */
+  /** 诊断用途的注册者标签（0.1.x / 0.2.x / 0.3.x 均接受）。 */
   registrant?: string
   locale?: string
 }

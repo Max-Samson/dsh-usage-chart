@@ -26,9 +26,10 @@ test('README screenshots exist and are included in the published files', async (
 })
 
 /**
- * DSH 客户端包 peer：范围必须同时容纳 0.1.x（如 0.1.0-rc.6）与 0.2.x（如 0.2.1-rc.2）。
- * DSH 门禁用 semver.satisfies(runtime, range, { includePrerelease: true }) 比较运行时版本，
- * 因此上界写成 <0.3.0-0：既接受 0.2.x 预发布，又不会把未来 0.3.0-rc.x 提前放行。
+ * DSH 客户端包 peer：范围必须同时容纳 0.1.x（如 0.1.0-rc.6）、0.2.x（如 0.2.1-rc.2）
+ * 与 0.3.x（如 0.3.0-alpha.1）。DSH 门禁用
+ * semver.satisfies(runtime, range, { includePrerelease: true }) 比较运行时版本，
+ * 因此上界写成 <0.4.0-0：接受 0.3.x 预发布，又不会把未来 0.4.0-rc.x 提前放行。
  * 不要用 engines.dsh 替代——声明 engines.dsh 会让 DSH 跳过 peerDependencies 范围检查。
  */
 const CLIENT_PEERS = [
@@ -43,9 +44,9 @@ test('package declares an installable DSH web bundle', () => {
   assert.ok(pkg.keywords.includes('dsh-plugin'))
 })
 
-test('client peer ranges admit DSH 0.1.x and 0.2.x runtimes', () => {
+test('client peer ranges admit DSH 0.1.x, 0.2.x and 0.3.x runtimes', () => {
   for (const name of CLIENT_PEERS) {
-    assert.equal(pkg.peerDependencies[name], '>=0.1.0-rc.6 <0.3.0-0')
+    assert.equal(pkg.peerDependencies[name], '>=0.1.0-rc.6 <0.4.0-0')
     assert.equal(pkg.peerDependenciesMeta[name]?.optional, true)
   }
   // DSH 0.2.0 起 @deepseek-ai/dsh-client-runtime 已退役（最后版本 0.1.1-rc.2）：

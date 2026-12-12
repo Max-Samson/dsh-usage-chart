@@ -1,12 +1,12 @@
 /**
- * 客户端数据形状（自包含、与 DSH 0.1.x / 0.2.x web 运行时兼容的最小声明）。
+ * 客户端数据形状（自包含、与 DSH 0.1.x / 0.2.x / 0.3.x web 运行时兼容的最小声明）。
  * 仅描述本插件实际读取的字段；真实类型来自平台：
  * 会话快照（ui-session）、chat 标准源（ui-chat）与
  * `@deepseek-ai/dsh-client-ui-conversation` 的 ConversationNode。
  *
  * 兼容性备注：
  *  - 0.1.x 的 assistant 节点用 `provenance` 上报稳定模型身份；
- *  - 0.2.x 改名为 `providerMetadata`（`provenance` 移除），
+ *  - 0.2.x 起改名为 `providerMetadata`（`provenance` 移除，0.3.x 沿用），
  *    `requestConfig`（provider/model）两个版本都有，作为最后回退。
  */
 
@@ -46,7 +46,7 @@ export function nodeModelName(node: ConversationNode): string | undefined {
 /**
  * 会话快照（ConversationSnapshot 的子集）。
  * 0.1.x 早期版本在 `chat.legacy.nodes` / 顶层 `nodes` 挂节点列表；
- * 0.2.x 会话快照不再携带节点（节点来自独立的 chat 标准源），旧路径仅作回退。
+ * 0.2.x / 0.3.x 会话快照不再携带节点（节点来自独立的 chat 标准源），旧路径仅作回退。
  */
 export interface ConversationSnapshot {
   sessionId: SessionId
@@ -65,7 +65,7 @@ export interface ConversationSnapshot {
   [key: string]: unknown
 }
 
-/** chat 快照（0.1.2+ / 0.2.x 会话作用域标准源 'chat' 的形状，只取本插件需要的 legacy 切片）。 */
+/** chat 快照（0.1.2+ / 0.2.x / 0.3.x 会话作用域标准源 'chat' 的形状，只取本插件需要的 legacy 切片）。 */
 export interface ChatSnapshotLike {
   legacy?: { nodes?: readonly ConversationNode[] }
 }
@@ -88,7 +88,7 @@ export function snapshotNodes(snapshot: ConversationSnapshot): readonly Conversa
 
 /**
  * 读会话节点：0.1.2 起 chat 快照是独立标准源（props.useChat.legacy.nodes），
- * 不再挂在会话快照上；0.2.x 沿用同一路径（ChatSnapshot.legacy.nodes）。
+ * 不再挂在会话快照上；0.2.x / 0.3.x 沿用同一路径（ChatSnapshot.legacy.nodes）。
  * 会话快照旧路径仅作回退（旧平台/旧快照）。
  */
 export function useSessionNodes(useChat: ChatNodesHook | undefined, useSession: SessionHook): readonly ConversationNode[] {

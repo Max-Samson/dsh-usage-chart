@@ -7,7 +7,7 @@
  * subscribe），写入 i18n.ts 的 store；组件经 useUiLocale() 读取，随「设置 →
  * 语言」实时切换。可见文案只维护在 i18n.ts，避免平台注册字典与组件字典漂移。
  *
- * 兼容性：DSH 0.1.x 与 0.2.x 的客户端插件同为 cordis Context。本插件只消费
+ * 兼容性：DSH 0.1.x、0.2.x 与 0.3.x 的客户端插件同为 cordis Context。本插件只消费
  * `slots` / `locale` 两个服务和两个槽位名；0.2.x 起 `dsh-client-runtime` 已退役
  * （服务改由 ui-renderer 的 SlotRegistry 与 locale 提供），接口形状不变，因此
  * ClientContext 改为自包含的本地声明（见 ./context.ts），不再引用退役包。
