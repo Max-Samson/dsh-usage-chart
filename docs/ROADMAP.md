@@ -27,7 +27,7 @@
 | [feibi-mochi/deepseek-harness-wallet](https://github.com/feibi-mochi/deepseek-harness-wallet) | 余额告警；官方/非官方数据明确分层 | 多 provider 分账、充值跳转（远期可选） |
 | [nonewind/dsh-spend](https://github.com/nonewind/dsh-spend) | 多维度统计的组织方式 | 多提供商账本、订阅额度——远期也不正面重叠 |
 
-## 3. 数据源契约（0.1.x 历史验证 + 0.2.x 适配）
+## 3. 数据源契约（0.1.x 历史验证 + 0.2.x / 0.3.x 适配）
 
 以下结论来自本机安装的 `@deepseek-ai/dsh@0.1.0-rc.6` 源码
 （`dsh-session`、`dsh-token-meter`、`dsh-compaction`、`dsh-session-projection`），
@@ -87,6 +87,14 @@ export type SessionEvent = {
 | 输入来源 | 对象 `{ kind }` 归一化：人工、Agent/运行时注入、目标续跑；旧字符串路径保留 |
 
 **验证边界**：回归测试覆盖两代事件形状。PR 作者报告了 0.2.1-rc.2 链接构建浏览器冒烟，不等于两条版本线的干净 profile 安装验收；移除 runtime inject 后尚未重跑 0.1.x 实机安装。发布记录须区分单测、链接构建冒烟和干净 profile 安装。
+
+### 3.6 DSH 0.3 与账号余额（main 已合并，发布独立）
+
+- PR #22（`53fbab2`）：client peer 上界扩大到 `<0.4.0-0`，接纳 Cordis 4.2.0-alpha.4 与 React 19，源版本升为 1.1.10。
+- PR #23（`a71a795`）：无 API Key 时读取可选账号钱包服务；充值与赠送按币种精确相加，展示来源／正余额币种和两位小数规则。API Key 优先，API 失败不改查账号。
+- PR #24（`3166b2d`）：余额 latest-request-wins、空会话失败重试入口、独立观测桶与最终样本发布。仍为挂载／手动查询和 60 秒成功缓存，不实现自动刷新或账号切换失效。
+- 三个 PR 已合入 main；统一准备 1.2.0（原计划 1.1.10 未发布），并补齐余额异常响应校验。既有 85 项是 #22 历史分支证据，132 项是合并后基线；本次 Node 24 验证 139 项通过。版本号不声明 npm 已发布，实机验收仍待完成，详见双语 CHANGELOG。
+- #22/#23 作者报告过 DSH 0.3.0-alpha.1 冒烟；此次独立检查不重跑真实账号或干净 profile 安装。更广版本兼容、实际安装与发布仍须单独验收。
 
 ## 4. 最优先工程项：价格治理
 

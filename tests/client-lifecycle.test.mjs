@@ -56,8 +56,8 @@ function driver(ctx, hook) {
   }
 }
 const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no }); return { promise, resolve, reject } }
-const response = (body) => ({ json: async () => body })
-const success = (amount) => ({ ok: true, apiKeyConfigured: true, balances: [{ currency: 'CNY', totalBalance: amount }] })
+const response = (body) => ({ ok: true, status: 200, json: async () => body })
+const success = (amount) => ({ ok: true, apiKeyConfigured: true, balances: [{ currency: 'CNY', totalBalance: amount, grantedBalance: '0', toppedUpBalance: amount }] })
 const tick = async () => { for (let i = 0; i < 12; i++) await Promise.resolve() }
 async function balanceDriver(autoload = true) {
   const calls = []; let now = 100_000
@@ -196,4 +196,25 @@ test('empty session retains balance error retry button and panel toggle, but hid
       assert.match(html, /Expand/)
     }
   }
+})
+
+// 发布回归：异常 HTTP 或畸形 JSON 不能缓存为成功，更不能流入渲染导致崩溃。
+for (const [label, body, httpOk] of [
+  ['HTTP failure with success body', success('5'), false],
+  ['null body', null, true],
+  ['non-boolean success', { ...success('5'), ok: 'true' }, true],
+  ['non-array wallets', { ...success('5'), balances: {} }, true],
+  ['null wallet', { ...success('5'), balances: [null] }, true],
+  ['numeric amount', { ...success('5'), balances: [{ currency: 'CNY', totalBalance: 5 }] }, true],
+  ['empty success', { ...success('5'), balances: [] }, true],
+]) test(`balance rejects ${label} and allows immediate retry`, async () => {
+  const { h, calls } = await balanceDriver(false)
+  const first = h.render().load()
+  calls[0].resolve({ ok: httpOk, status: httpOk ? 200 : 503, json: async () => body }); await first
+  assert.equal(h.render().status, 'error')
+  assert.equal(h.render().data.ok, false)
+  assert.equal(h.render().data.balances, undefined)
+  const retry = h.render().load(); assert.equal(calls.length, 2)
+  calls[1].resolve(response(success('3'))); await retry
+  assert.equal(h.render().status, 'ok'); h.unmount()
 })

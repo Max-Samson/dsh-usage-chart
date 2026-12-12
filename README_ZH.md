@@ -33,14 +33,14 @@
 - **会话成本按轮汇总（v1.1.7）** — 按每轮实际模型和计费时段累加宿主成本；新轮进行中，指示器和面板共用“已读取历史＋新增 token 的估算”，实时用量暂停更新后刷新宿主历史。两处模型名称采用相同的历史/实时来源顺序。
 - **DSH 0.1.2+ 与皮肤兼容（v1.1.7）** — 新版从独立 `chat` 源读取会话节点，旧版回退到会话快照；皮肤创建 fixed 定位包含块时，展开面板仍贴近指示器。
 - **兼容 DSH 0.2.x client SDK（v1.1.8）** — client peer 范围同时覆盖 DSH 0.1.x 与 0.2.x（已在 0.2.1-rc.2 上验证），DSH 0.2.x 的插件准入校验在启动时即可通过；已移除退役的 `@deepseek-ai/dsh-client-runtime` peer，助手节点模型标识新增读取 0.2.x 的 `providerMetadata` 字段（存在 0.1.x 的 `provenance` 时仍优先，`requestConfig` 保留为最后回退）。
-- **兼容 DSH 0.3.x client SDK（v1.1.10）** — client peer 上界放宽到 `<0.4.0-0`，DSH 0.3.x 的插件准入校验可直接通过；同时接纳 0.3 代际的可选 Cordis 4.2 / React 19 peer。已在隔离的 `@deepseek-ai/dsh@0.3.0-alpha.1` Web profile 上验证：客户端 boot graph 包含插件、两个槽位均注册成功、输入框指示器与展开面板正常渲染，现有宿主路由可正常返回。
+- **兼容 DSH 0.3.x client SDK（v1.2.0）** — client peer 上界放宽到 `<0.4.0-0`，DSH 0.3.x 的插件准入校验可直接通过；同时接纳 0.3 代际的可选 Cordis 4.2 / React 19 peer。PR #22 作者曾在隔离的 `@deepseek-ai/dsh@0.3.0-alpha.1` Web profile 上报告验证：客户端 boot graph 包含插件、两个槽位均注册成功、输入框指示器与展开面板正常渲染，现有宿主路由可正常返回。
 - **高峰/空闲时段计费（v1.0.1）** — 官方高峰时段（北京时间周一至周五 09:00–12:00、14:00–18:00，即 UTC 01:00–04:00、06:00–10:00）价格为空闲时段的 2 倍；其余时段及周末全天为空闲时段；每轮成本按轮次开始时刻自动选用对应时段单价（时刻缺失按高峰保守估算）；面板顶部以**红/绿 tag 实时标注当前计费时段**（红=高峰、绿=空闲），每轮解释卡也显示该轮计费时段
 - **双币种官方刊例价（v1.0.1）** — 中文定价页（CNY）与英文定价页（USD）的官方报价同时内置：显式 CNY/USD 报价保留原价；Claude 及用户单币种报价使用同一个展示汇率，刷新同步重算历史与实时估算
 - **多币种成本（v0.3 / v1.0.1）** — 成本区 CNY/USD 一键切换（选择在浏览器记住），指示器、面板、图表与成本徽章全部跟随所选币种
 - **轮次用量与来源归因（v1.1.0）** — 支持“总量 / 构成 / **成本**”三视角；**成本视角每根柱显示对应费用数值**（逐轮可见，不只在当前轮）；柱顶叠加**总耗时点线**；成本突增轮次加**异常标记**（归因 chip：输出增长 / 上下文膨胀 / 缓存命中下降）；柱底缓存命中迷你刻度；悬浮**解释卡**（token 分桶 + 成本 + 模型 + 计费时段 + 耗时/TTFT/TPS + **输入来源归因：人工/Agent/续跑** + 结束原因）；**全部轮次**横向滚动查看（固定细柱宽 + 自动滚到最新 + 箭头/渐隐提示），从宿主会话日志折叠完整历史，不可用时回退到本页观测增量（同样按快照估算逐轮成本）
 - **成本徽章** — 每条助手消息尾部显示可关闭的「本轮 ≈ ¥0.00xx / $0.00xx」徽章（跟随所选币种）
 - **分段细上下文压力条（v1.1.0）** — 指示器行内的细压力条（`contextPressure / contextWindow`），消费 `contextBreakdown` 投影分段展示系统（蓝）、工具（橙）、消息（绿）三段占比，随总占用升高由绿转红
-- **账户余额** — 官方 `GET /user/balance` 接口实时查询（经宿主侧代理，密钥不暴露给浏览器）
+- **账户余额** — 经宿主查询官方 `/user/balance`，无 API Key 时读取 DSH 0.3 已登录账号钱包；挂载／手动重试时查询，并非持续轮询
 - **中英双语** — 自动跟随 DSH 应用内语言设置，支持运行时切换 `zh` / `en`
 
 ## 特性
@@ -52,7 +52,7 @@
 | 成本币种 | 宿主 `/meta` 下发配置；双币种保留原价，单币种按共享展示汇率补全 | ⚠️ 折算为展示估值，非历史账单汇率 |
 | 轮次明细 | 宿主会话日志折叠（`/usage`）：耗时 / TTFT / TPS / 模型归因 / **输入来源归因** / 结束原因 / 每轮成本。DSH 0.2.x 累计 `assistant/message` 与失败的 `assistant/attempt` 用量（含仅在 stream 中的样本）；TTFT 取首个携带 token 的片段，TPS 按各次请求生成时长之和计算；0.1.x 保留 chunk/usage 锚点 | ✅ 官方事件流折叠 |
 | 上下文与压缩诊断 | 官方 `contextBreakdown` / `contextPressure` 投影 + 宿主 `compaction/*` 事件折叠 | ✅ 官方投影 + 事件流折叠 |
-| 余额 | 官方 `GET https://api.deepseek.com/user/balance` | ✅ 官方实时数据 |
+| 余额 | 官方 `/user/balance` 或可选 DSH `deepseekAccount` 钱包服务 | 查询时的官方余额；成功结果缓存 60 秒 |
 | 模型名 | 宿主历史：`request/context` → `request/header` → 最近模型；实时节点：`provenance`（0.1.x）→ `providerMetadata`（0.2.x）→ `requestConfig` | ✅ 官方真实数据 |
 
 ## 技术栈
@@ -62,11 +62,13 @@
 - **构建**：esbuild（host 半区 = Node ESM；client 半区 = `window.__ModuleLoader__.load({id, factory})` 工厂包，外部依赖与 DSH web 的 `PLATFORM_MODULES` 完全一致）
 - **可视化**：零依赖手写 SVG（DSH web 未内置图表库；自绘与平台渲染方式一致、体积最小、最稳定）
 
-## v1.1.10 — 兼容 DSH 0.3.x
+## v1.2.0 — 账号余额、DSH 0.3 兼容与稳定性修复
 
-**v1.1.10** 将全部 DSH client peer 范围放宽为 `>=0.1.0-rc.6 <0.4.0-0`，使 DSH 0.3 的插件准入校验可以接受插件，同时继续支持 0.1.x / 0.2.x 安装。可选 Cordis peer 接纳 4.2.0-alpha.4，React peer 接纳 19，与 0.3 client SDK 代际一致。完整说明见 [v1.1.10 更新日志](./CHANGELOG_ZH.md)。
+**v1.2.0** 将全部 DSH client peer 范围放宽为 `>=0.1.0-rc.6 <0.4.0-0`，使 DSH 0.3 的插件准入校验可以接受插件，同时继续支持 0.1.x / 0.2.x 安装。可选 Cordis peer 接纳 4.2.0-alpha.4，React peer 接纳 19，与 0.3 client SDK 代际一致。完整说明见 [v1.2.0 更新日志](./CHANGELOG_ZH.md)。
 
-源码版本不代表 npm 已发布。使用下面的指定版本升级命令前，请先运行 `npm view dsh-usage-chart@1.1.10 version` 确认版本存在。升级后重启 `dsh web` 并刷新浏览器；无需迁移会话数据。
+源码版本不代表 npm 已发布。使用下面的指定版本升级命令前，请先运行 `npm view dsh-usage-chart@1.2.0 version` 确认版本存在。升级后重启 `dsh web` 并刷新浏览器；无需迁移会话数据。
+
+本次 1.2.0 统一收录 PR #22 的兼容性调整、PR #23 的账号钱包与精确金额展示、PR #24 的生命周期修复，以及余额 HTTP／JSON 响应校验。原计划 1.1.10 未发布，内容已并入本版本。
 
 ## 安装
 
@@ -83,12 +85,12 @@ dsh plugin --profile web add dsh-usage-chart   # 安装并自动登记为 profil
 dsh web --profile web                          # 启动 DSH Web（已在运行时先停止再启动）
 ```
 
-**v1.1.10 发布后**更新：pnpm 对已安装的依赖重新 `add` 可能显示 `Already up to date`
+**v1.2.0 发布后**更新：pnpm 对已安装的依赖重新 `add` 可能显示 `Already up to date`
 而不升级，请用**显式版本**（推荐）或**先卸载再安装**：
 
 ```sh
 # 方式①：显式指定目标版本
-dsh plugin --profile web add dsh-usage-chart@1.1.10
+dsh plugin --profile web add dsh-usage-chart@1.2.0
 # 方式②：先移除再重装（回到最新版）
 dsh plugin --profile web remove dsh-usage-chart
 dsh plugin --profile web add dsh-usage-chart
@@ -101,7 +103,7 @@ dsh plugin --profile web add dsh-usage-chart
 
 > ⚠️ **未全局安装 dsh（报 `dsh: command not found` / PowerShell `无法将“dsh”项识别为…`）？
 > 把上面每条 `dsh` 都写成 `npx --yes @deepseek-ai/dsh`**，例如
-> `npx --yes @deepseek-ai/dsh plugin --profile web add dsh-usage-chart@1.1.10`
+> `npx --yes @deepseek-ai/dsh plugin --profile web add dsh-usage-chart@1.2.0`
 > （原因与解法见 [FAQ](#常见问题faq) 第一条）。
 
 ### 方式二：从 GitHub 安装（源码构建）
@@ -146,13 +148,18 @@ dsh web --profile web
 
 余额在挂载和手动重试时查询；调用加载时复用 60 秒内的成功结果（不是后台自动刷新定时器）。并发查询只接收最新响应。即使空会话查询失败，也保留重试与面板入口。本页观测回退图表使用独立逐轮快照，最终 token／成本样本不再等待下一次更新；不改变宿主权威历史或计费。
 
-余额查询需要 DeepSeek API Key，按以下优先级解析（每次请求实时解析，改后无需重启）：
+DSH 0.3 账号登录无需另外创建 API Key。宿主每次请求按以下顺序选择来源：
 
-1. **DSH 网页端配置（推荐，需插件 ≥ 0.1.1）**：在 DSH Web 的「设置 → 模型」中配置
-   DeepSeek API Key。插件经 DSH 凭据服务读取同一密钥（`.credentials.yaml` 用户层），
-   无需额外操作；
-2. **环境变量**：启动 `dsh web` 前导出 `DEEPSEEK_API_KEY=sk-...`（凭据服务的 env 层，同样生效）；
-3. **插件配置**：在 profile 的 `cordis.patch.yml` 中覆盖（Key 会以明文落盘，仅建议用于受保护的本机 profile）：
+1. 显式插件 `config.apiKey`（优先级最高）。
+2. DSH 凭据服务解析 `DEEPSEEK_API_KEY`（包括网页端设置）。
+3. 前两项为空时，读取宿主环境变量 `DEEPSEEK_API_KEY`。
+4. 仅当没有 Key 时，调用可选 `deepseekAccount.getBalance` 读取已登录账号钱包。
+
+已配置 Key 始终走 API 路径，即使请求失败也不会静默改查另一个账号。旧版 DSH 缺少账号服务时保留 API Key 路径。面板标记来源为 **DeepSeek API** 或 **DeepSeek 账号**；两种来源都不可用时提示登录／配置 Key，并保留重试入口。
+
+账号充值与赠送钱包按币种精确相加；指示器优先显示正余额币种，否则取第一个钱包。正金额截断两位，小额正余额显示 `<0.01`；负金额四舍五入两位，非零欠款至少显示 `-0.01`。余额保留原币种，不随成本展示汇率转换。没有自动刷新或账号切换缓存失效机制。
+
+API Key 配置示例（明文落盘，仅用于受保护的本机 profile）：
 
 ```yaml
 - insert:
@@ -169,7 +176,7 @@ dsh web --profile web
 
 > 插件版本 < 0.1.1 时不读取网页端密钥：请用环境变量或上面的 `config.apiKey` 配置。
 
-未配置 Key 时，指示器显示 `余额 –`，点击可重试；面板内会提示如何配置。
+未配置 Key 但已登录 DSH 0.3 账号时会查询账号钱包；既无 Key 又无登录账号时显示 `余额 –`，并提示登录或配置 Key。
 
 ### 价格覆盖（可选，v0.2+ / v1.0.1 双币种双时段）
 
@@ -274,13 +281,13 @@ A：`npx @deepseek-ai/dsh` 是临时运行、不产生全局命令。请 `npm in
 
 **Q：安装时提示可选 React peer 警告？**
 A：正常且无害——react 由 DSH Web 平台在浏览器端内置，profile 无需安装。插件 ≥ 0.1.1
-已把 react 标记为可选 peer（1.1.10 声明 `^18.2.0 || ^19.0.0`）；0.1.0 的该警告可忽略。
+已把 react 标记为可选 peer（1.2.0 声明 `^18.2.0 || ^19.0.0`）；0.1.0 的该警告可忽略。
 
 **Q：DSH 0.2.x 提示 `dsh-usage-chart@1.1.7 与 DSH 0.2.1-rc.2 不兼容（要求 @deepseek-ai/dsh-client-locale >=0.1.0-rc.6 <0.2.0, ...）…`，是插件不兼容吗？**
-A：该警告来自 DSH 的**插件准入校验**，不是 DSH 装坏了，也不会丢数据：当插件的 `@deepseek-ai/dsh*` peer 范围不匹配当前运行时版本时 DSH 会拒绝加载，而截至 1.1.7 的插件声明的是仅 0.1.x 的范围。把插件升级到 **≥ 1.1.8**（`dsh plugin --profile web add dsh-usage-chart@1.1.10`）后重启 `dsh web`；若 DSH Web 页面已打开，再刷新页面即可。DSH 本身未受损，会话数据、成本记录与凭据均未丢失——插件只是没有被加载。
+A：该警告来自 DSH 的**插件准入校验**，不是 DSH 装坏了，也不会丢数据：当插件的 `@deepseek-ai/dsh*` peer 范围不匹配当前运行时版本时 DSH 会拒绝加载，而截至 1.1.7 的插件声明的是仅 0.1.x 的范围。把插件升级到 **≥ 1.1.8**（`dsh plugin --profile web add dsh-usage-chart@1.2.0`）后重启 `dsh web`；若 DSH Web 页面已打开，再刷新页面即可。DSH 本身未受损，会话数据、成本记录与凭据均未丢失——插件只是没有被加载。
 
 **Q：DSH 0.3.x 提示 `dsh-usage-chart@1.1.9` 的 DSH client peer 要求不兼容？**
-A：1.1.9 的清单上界是 `<0.3.0-0`，因此 DSH 0.3.x 会正确拒绝加载。请安装 **≥ 1.1.10**（`dsh plugin --profile web add dsh-usage-chart@1.1.10`），重启 `dsh web` 后刷新页面。1.1.10 声明 `<0.4.0-0`：接受 0.3.x 预发布，同时继续拦截未来的 0.4 预发布。
+A：1.1.9 的清单上界是 `<0.3.0-0`，因此 DSH 0.3.x 会正确拒绝加载。请安装 **≥ 1.2.0**（`dsh plugin --profile web add dsh-usage-chart@1.2.0`），重启 `dsh web` 后刷新页面。1.2.0 声明 `<0.4.0-0`：接受 0.3.x 预发布，同时继续拦截未来的 0.4 预发布。
 
 **Q：网页端配了 API Key，余额仍显示 `–` 或「未配置」？**
 A：请确认插件版本 ≥ 0.1.1（0.1.1 起余额查询才走 DSH 凭据服务读取网页端密钥）；
@@ -323,7 +330,7 @@ node scripts/verify-render.mjs # 完整渲染验证（含明暗主题、中英�
 
 ## 维护者发布
 
-版本号为 **1.1.10**，内容已定稿。具体 npm 发布时间由维护者决定；源码版本或有日期的更新日志不代表 npm 已发布。两条发布路径**择一执行**，不要并行。
+目标稳定版本号为 **1.2.0**；发布前必须完成最终提交、CI 与实际安装验收。具体 npm 发布时间由维护者决定；源码版本或有日期的更新日志不代表 npm 已发布。两条发布路径**择一执行**，不要并行。
 
 ### 手动发布 npm（本次方式）
 
@@ -331,19 +338,19 @@ node scripts/verify-render.mjs # 完整渲染验证（含明暗主题、中英�
 
 ```sh
 git status --short                       # 应无输出
-node -p "require('./package.json').version"  # 应为 1.1.10
+node -p "require('./package.json').version"  # 应为 1.2.0
 npm ci
 npm run verify
 npm pack --dry-run
-npm view dsh-usage-chart versions --json   # 确认 1.1.10 尚不存在
+npm view dsh-usage-chart versions --json   # 确认 1.2.0 尚不存在
 # 以下仅由维护者在检查无误后自行执行
 npm publish --access public
-npm view dsh-usage-chart@1.1.10 version     # 发布后应返回 1.1.10
+npm view dsh-usage-chart@1.2.0 version     # 发布后应返回 1.2.0
 ```
 
-如果工作区／版本不符合预期，或 npm 已存在 1.1.10，应停止，不要自动递增版本或尝试覆盖。`prepublishOnly` 会重跑验证，`prepare` 会重建被忽略的 `lib/`；检查包内运行时入口、类型声明和 README 图片，不要上传旧 tgz，也不要从之前的实现提交发布。npm 登录及可能的 2FA 提示由你直接处理，不要将凭据粘贴到聊天中。
+如果工作区／版本不符合预期，或 npm 已存在 1.2.0，应停止，不要自动递增版本或尝试覆盖。`prepublishOnly` 会重跑验证，`prepare` 会重建被忽略的 `lib/`；检查包内运行时入口、类型声明和 README 图片，不要上传旧 tgz，也不要从之前的实现提交发布。npm 登录及可能的 2FA 提示由你直接处理，不要将凭据粘贴到聊天中。
 
-双语日志的版本记录日期为 **2026-12-12（北京时间）**；若实际发布跨日，请在发布前同步调整。各支持版本线的干净 profile 安装结果应单独记录，单元测试或隔离合成宿主浏览器验证不能代替安装验收。用户升级后须重启 `dsh web` 并刷新浏览器；无需迁移会话数据。
+双语日志的版本记录日期为 **2026-12-13（北京时间）**；若实际发布跨日，请在发布前同步调整。各支持版本线的干净 profile 安装结果应单独记录，单元测试或隔离合成宿主浏览器验证不能代替安装验收。用户升级后须重启 `dsh web` 并刷新浏览器；无需迁移会话数据。
 
 ### 可选：GitHub Release 自动发布
 
@@ -405,7 +412,7 @@ dsh-usage-chart/
 | Web UI | React 18/19 / `conversation.composer.dock` + `conversation.chat.assistant-actions` |
 | 系统 | macOS、Linux、Windows（纯 JavaScript，无原生依赖） |
 
-v1.1.10 验证范围：Node 22.23.4 上 `npm run verify` **85 项测试全部通过、0 跳过**，包括发布版本与清单一致性测试。另以隔离 `DSH_HOME`、`@deepseek-ai/dsh@0.3.0-alpha.1`、本地链接构建和真实会话日志验证：插件通过准入并进入 `__DSH_BOOT__`，两个槽位均注册，输入框指示器与展开面板正常渲染，`/usage`、`/pricing`、`/meta`、`/rate` 请求无 4xx。这是已安装 0.3 的冒烟验证，不代表 npm 已发布，也不认证每一个 0.3 预发布版本。历史证据单独保留：v1.1.8 兼容性 PR 作者报告了 DSH 0.2.1-rc.2 链接构建冒烟，Claude PR 作者报告了 0.2.2-rc.1 应用包／接口／日志检查。移除退役 runtime 注入后，仍未重跑 0.1.x 实机安装。
+1.2.0 本次验证：Node 24.24.0 上 `npm run verify` **139 项通过、0 跳过**，覆盖版本一致性、钱包、错误响应与生命周期回归。此前 #24 已在 Node 20/22/24 通过 132 项测试，并运行隔离 React 18 + Chromium StrictMode 合成探针。PR #22 作者报告的 DSH 0.3.0-alpha.1 链接构建冒烟与 85 项测试属于历史证据，不是本次最终包的实机认证。当前未进行真实账号或干净 profile 安装验收；0.1.x/0.2.x/0.3.x peer 准入不等于各版本安装认证。
 
 ## 社区与开源
 

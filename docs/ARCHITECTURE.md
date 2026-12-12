@@ -4,7 +4,7 @@
 > 词汇：**模块 / 接口 / 深度 / 接缝（seam）/ 适配器（adapter）/ 杠杆（leverage）/ 局部性（locality）**。
 > 目标版本：v0.2（会话成本解释力）→ v0.3（多币种成本显示）→ **v1.0（首个完整版本：全部轮次横向滚动）** → v1.1（上下文诊断）→ v1.2（跨会话概览），见 [ROADMAP.md](./ROADMAP.md)。
 
-## 1. 现状地图（v1.1.9）
+## 1. 现状地图（v1.2.0 发布准备）
 
 ```
 Host 半区（Node）：src/
@@ -50,7 +50,7 @@ Client 半区（浏览器）：src/client/
 - `ctx.sessions.get` 只解析当前已加载会话，跨工作区/未加载会话返回 `session-not-found`；
 - 大会话（26 万事件）折叠正确，但每请求全量计算 + 全量传输（v1.2 HistoryStore 一并考虑截断/缓存）。
 
-## 2. 当前模块地图（v1.1.9）与可选扩展（v1.2）
+## 2. 当前模块地图（main）与可选扩展（v1.2）
 
 ### 2.1 Host 半区
 
@@ -165,6 +165,15 @@ HistoryStore = { appendSample(round), queryRange(from,to) }   // 接口
 
 ### Client lifecycle regression boundaries
 
-- `balance.ts` 用请求序号接收最新响应；effect cleanup 递增序号，避免 StrictMode 重建后旧请求回写。成功时间戳只由被接收的成功响应更新；60 秒仅是手动加载缓存门限，不是定时刷新，也不表示账户切换自动失效。
+- `balance.ts` 先校验 HTTP 成功状态和 JSON／钱包字段，异常响应进入可重试错误态且不更新成功缓存；验证后才可交给渲染。用请求序号接收最新响应；effect cleanup 递增序号，避免 StrictMode 重建后旧请求回写。成功时间戳只由被接收的成功响应更新；60 秒仅是手动加载缓存门限，不是定时刷新，也不表示账户切换自动失效。
 - `rounds/observed.ts` 用不可变 state 保存 baseline、封存轮次和开轮桶；layout effect 用纯 updater 发布增量，触发绘制前重新派生。桶不与 `ZERO_BUCKETS` 或其他轮次／实例共享可变引用；定价／币种变化仅重算视图，不重复记账。权威 HistoryFeed 独立不变。
 - `tests/client-lifecycle.test.mjs` 在真实业务模块上模拟 hook 提交与 effect 重建，并静态渲染空会话指示器；它不替代真实 React 浏览器交互或 DSH 安装验收。
+
+### 当前合并契约：DSH 0.3 与账号钱包（PR #22 / #23）
+
+- main 基线 `3166b2d` 已包含 #22、#23、#24；当前发布准备版本为 1.2.0，不据此推断 npm 发布。#24 生命周期约束见上节。
+- #22：三个 client peer 范围为 `>=0.1.0-rc.6 <0.4.0-0`；Cordis 接受 `^4.0.1 || ^4.2.0-alpha.4`，React 接受 18/19。准入不等于全部版本实机认证；旧日志折叠契约保持不变。
+- #23：`/balance` 依次解析 config.apiKey → credentials.resolve → 宿主环境变量；有 Key 走 API，只有无 Key 才查询可选 `deepseekAccount.getBalance`。API 失败不回退另一个账号；缺少服务或未登录保留无凭据提示，账号查询失败保留结构化错误。
+- 账号钱包按币种用十进制整数运算汇总充值／赠送金额；`source: account` 与 `apiKeyConfigured: false` 可以同时出现在成功响应中，不能再把后者当查询失败。Client 展示来源、优先正余额钱包并保留原币种；不接入成本 FX。
+- formatter：正数截断两位／小额正数 `<0.01`；负数四舍五入且非零欠款至少 `-0.01`；非法值原样返回。回归见 balance/core/client-lifecycle 测试。
+- 历史 PR #22/#23 作者的 DSH 0.3 冒烟记录与本次独立 main 检查分开；本次没有真实账号或干净 profile 安装验收。

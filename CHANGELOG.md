@@ -2,31 +2,39 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). 中文版见 [CHANGELOG_ZH.md](./CHANGELOG_ZH.md).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-13
+
+### Added
+
+- **DeepSeek account balance (PR #23)**: without an API key, read the optional DSH 0.3 `deepseekAccount` wallet service; sum recharge and bonus balances exactly per currency, label the source and prefer a positive-balance wallet. API-key precedence is preserved; API errors do not switch account sources.
+- **Balance formatting**: truncate positive amounts to two decimals, show `<0.01` for positive sub-cent amounts, and round negative amounts with a minimum nonzero debt of `-0.01`, preserving large-number and scientific-notation precision. Balance is not converted by cost-display FX.
 
 ### Fixed
 
+- Reject non-success HTTP and malformed JSON/wallet data on the balance client; retain retry access without populating the success cache. Add seven response regression cases.
 - Balance requests accept only the latest response, including across effect cleanup/replay; stale success or failure cannot overwrite the current result or extend the success cache.
 - Empty sessions retain the balance retry button and panel entry after a balance error.
 - Page-observed fallback rounds own independent token buckets and publish the final sample before paint, keeping per-turn tokens and estimated costs current without another projection update.
 
 ### Validation scope
 
+- Current 1.2.0 validation: Node 24.24.0, `npm run verify` **139 passed, zero skipped**. Real DSH/account/clean-profile installation still requires maintainer acceptance.
+
+- This version combines #22, #23 and #24 plus balance response validation. The unpublished 1.1.10 plan is folded into 1.2.0. The date is the Asia/Shanghai preparation date, not proof of npm publication.
+
 - Added mocked-hook lifecycle and static-render regressions. Real-account and clean-profile DSH checks are separate; no balance auto-refresh, pricing, host billing or release behavior is changed.
-- Node 20.20.2 / 22.24.0 / 24.24.0: `npm run verify` passes 132 tests, zero skipped; `npm pack --dry-run` passes on Node 24. An isolated React 18 + Chromium StrictMode probe confirms response ordering and final per-turn snapshots with synthetic data (no DSH server or account).
+- Historical pre-release validation: Node 20.20.2 / 22.24.0 / 24.24.0: `npm run verify` passes 132 tests, zero skipped; `npm pack --dry-run` passes on Node 24. An isolated React 18 + Chromium StrictMode probe confirms response ordering and final per-turn snapshots with synthetic data (no DSH server or account).
 
-## [1.1.10] - 2026-12-12
-
-### Fixed
+### DSH 0.3 compatibility (PR #22)
 
 - **DSH 0.3.x compatibility (plugin admission gate)** — DSH 0.3.0-alpha.1 reads the `@deepseek-ai/dsh*` peer ranges when `engines.dsh` is absent and rejected 1.1.9 because those ranges ended at `<0.3.0-0`. The three client peers (`dsh-client-locale`, `dsh-client-ui-conversation`, `dsh-client-ui-slots`) now declare `>=0.1.0-rc.6 <0.4.0-0`: 0.1.x, 0.2.x and 0.3.x prereleases are admitted, while future 0.4.0 prereleases remain gated.
 - **DSH 0.3 generation peer ranges** — the optional `@deepseek-ai/cordis` peer now admits `4.2.0-alpha.4` (the Cordis line shipped by DSH 0.3) in addition to 4.0.x, and the optional React peer now admits both 18 and 19. No host or client API changes were required: DSH 0.3 still provides `ctx.slots.register` / `inject`, `ctx.locale.getLocale` / `subscribe`, the session-scope `useSession` / `useChat` / `useProjection` seats, `webServer.register`, `sessions.get` / `snapshotEvents`, and `credentials.resolve`.
 
 ### Validation and upgrade notes
 
-- `npm run verify` passes **85 tests with zero skipped** on Node 22.23.4, including the updated manifest admission-range test and release-version consistency checks.
-- An isolated `DSH_HOME` profile running `@deepseek-ai/dsh@0.3.0-alpha.1` admitted a linked local build. The plugin appeared in `__DSH_BOOT__`; both `conversation.composer.dock` and `conversation.chat.assistant-actions` registrations loaded without plugin console errors; the composer indicator and expanded usage panel rendered against a real session log; and `/usage`, `/pricing`, `/meta` and `/rate` responses contained no 4xx. This is an installed-0.3 smoke test, not proof of npm publication or certification of every future 0.3 prerelease.
-- Install explicitly once published (`dsh plugin --profile web add dsh-usage-chart@1.1.10`), restart `dsh web`, and reload the page. No session-log migration is required. The 0.1.x / 0.2.x compatibility paths are unchanged.
+- PR #22 author-reported pre-merge evidence: `npm run verify` passed **85 tests with zero skipped** on Node 22.23.4, including the updated manifest admission-range test and release-version consistency checks.
+- The PR #22 author reported that an isolated `DSH_HOME` profile running `@deepseek-ai/dsh@0.3.0-alpha.1` admitted a linked local build. The plugin appeared in `__DSH_BOOT__`; both `conversation.composer.dock` and `conversation.chat.assistant-actions` registrations loaded without plugin console errors; the composer indicator and expanded usage panel rendered against a real session log; and `/usage`, `/pricing`, `/meta` and `/rate` responses contained no 4xx. This is an installed-0.3 smoke test, not proof of npm publication or certification of every future 0.3 prerelease.
+- Install explicitly once published (`dsh plugin --profile web add dsh-usage-chart@1.2.0`), restart `dsh web`, and reload the page. No session-log migration is required. The 0.1.x / 0.2.x compatibility paths are unchanged.
 
 ## [1.1.9] - 2026-11-10
 

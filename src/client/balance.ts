@@ -1,6 +1,6 @@
 /**
  * 余额读取：浏览器 → 宿主同源路由 `/dsh-usage-chart/balance`（宿主办代理，
- * 避免浏览器直连官方 API 的 CORS 与密钥暴露问题）。数据来自官方接口。
+ * 避免浏览器直连官方 API 的 CORS 与密钥暴露问题）。数据来自官方 API 或 DSH 登录账号钱包。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -21,6 +21,25 @@ export interface BalanceData {
   balances?: BalanceInfo[]
 }
 
+/** 网络 JSON 不是可信类型：先验证渲染依赖的字段，避免错误页或畸形钱包进入 UI。 */
+function isBalanceData(value: unknown): value is BalanceData {
+  if (value === null || typeof value !== 'object') return false
+  const body = value as Record<string, unknown>
+  if (typeof body.ok !== 'boolean' || typeof body.apiKeyConfigured !== 'boolean') return false
+  if (body.source !== undefined && body.source !== 'api' && body.source !== 'account') return false
+  if (body.message !== undefined && typeof body.message !== 'string') return false
+  if (body.isAvailable !== undefined && typeof body.isAvailable !== 'boolean') return false
+  if (body.balances !== undefined) {
+    if (!Array.isArray(body.balances) || !body.balances.every((wallet: unknown) => {
+      if (wallet === null || typeof wallet !== 'object') return false
+      const entry = wallet as Record<string, unknown>
+      return ['currency', 'totalBalance', 'grantedBalance', 'toppedUpBalance']
+        .every((key) => typeof entry[key] === 'string')
+    })) return false
+  }
+  return !body.ok || (Array.isArray(body.balances) && body.balances.length > 0)
+}
+
 export type BalanceStatus = 'idle' | 'loading' | 'ok' | 'error'
 
 const CACHE_MS = 60_000
@@ -39,8 +58,14 @@ export function useBalance(autoload = true): { status: BalanceStatus; data: Bala
     setStatus('loading')
     try {
       const res = await fetch('/dsh-usage-chart/balance', { headers: { Accept: 'application/json' } })
-      const body = (await res.json()) as BalanceData
+      if (!res.ok) throw new Error(`Balance request failed: HTTP ${res.status}`)
+      const body: unknown = await res.json()
       if (!mounted.current || version !== requestVersion.current) return
+      if (!isBalanceData(body)) {
+        setData({ ok: false, apiKeyConfigured: false, reason: 'bad-response' })
+        setStatus('error')
+        return
+      }
       setData(body)
       setStatus(body.ok ? 'ok' : 'error')
       if (body.ok) lastOk.current = Date.now()

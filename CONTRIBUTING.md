@@ -23,8 +23,14 @@ Preserve source priority (file before builtin) on both Host and Client, includin
 
 `tests/pricing-consistency.test.mjs`, `tests/currency-history.test.mjs` and `tests/usage-panel.test.mjs` cover this contract. Keep browser/installation evidence separate from pure, mocked-hook or static-render checks.
 
+## Balance and observation regression contract
+
+Keep API-key precedence over the optional DSH 0.3 account service; an API failure must not silently switch sources. Test decimal wallet aggregation, signed-out/error cases, native currency selection and the display formatter. Reject non-success HTTP responses and malformed JSON/wallet fields before rendering; errors must not populate the success cache and must allow immediate retry. Only the latest accepted balance response may update data or the 60-second success-cache timestamp; cleanup invalidates old requests. Empty-session errors must retain retry/panel access. Observed rounds own immutable buckets and publish the final sample before paint; they are page-local fallback data, not authoritative history.
+
+Run `tests/balance.test.mjs`, `tests/core.test.mjs` and `tests/client-lifecycle.test.mjs` through `npm run verify`. Hook mocks/static rendering do not certify real React lifecycle behavior or installed DSH. Record synthetic React/browser evidence separately. No automatic balance refresh or account-switch invalidation is currently implemented.
+
 ## Compatibility
 
-This plugin supports DSH 0.1.x and 0.2.x Host/Client bundle conventions; its peer ranges cover both. `@deepseek-ai/dsh-client-runtime` was retired in DSH 0.2.0 — do not reintroduce imports, build externals, or peer entries for it. Changes to injected services, slots, module-loader externals, or `cordis.patch.yml` must include clean Web-profile installation evidence for each supported DSH line. Record the exact runtime/plugin versions, installation source, and result separately. Unit/shape tests or a linked-build browser probe do not certify clean-profile installation; explicitly document any untested line.
+This plugin declares DSH 0.1.x / 0.2.x / 0.3.x client peer ranges (`>=0.1.0-rc.6 <0.4.0-0`), with optional Cordis `^4.0.1 || ^4.2.0-alpha.4` and React 18/19 peers. Admission is not installation certification. `@deepseek-ai/dsh-client-runtime` was retired in DSH 0.2.0 — do not reintroduce imports, build externals, or peer entries for it. Changes to injected services, slots, module-loader externals, or `cordis.patch.yml` must include clean Web-profile installation evidence for each supported DSH line. Record the exact runtime/plugin versions, installation source, and result separately. Unit/shape tests or a linked-build browser probe do not certify clean-profile installation; explicitly document any untested line.
 
 Before a release, check `package.json` against the lockfile root (including peer metadata), run `npm run verify`, and inspect `npm pack --dry-run` for the exported runtime/type files and README screenshots. Tag the final verified commit, not an earlier merge commit.
