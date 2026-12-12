@@ -69,19 +69,36 @@ export function currencySymbol(currency: string | undefined): string {
 }
 
 /**
- * 格式化账户余额。平台账号钱包可能返回 16 位小数，展示时按官方账号面板的
- * 两位小数规则收敛；不足一分钱显示 `<0.01`，避免指示器被超长小数撑开。
+ * 按官方账号面板规则展示：正余额截断两位，小额正余额显示 `<0.01`；
+ * 负余额四舍五入两位，且非零欠款至少显示 `-0.01`。币种符号由调用方拼接。
  */
 export function formatBalanceAmount(amount: string): string {
-  const value = Number(amount)
-  if (!Number.isFinite(value)) return amount
-  if (value === 0) return '0.00'
-  if (value > 0 && value < 0.01) return '<0.01'
-  const text = Math.abs(value).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-  return value < 0 ? `-${text}` : text
+  const match = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(amount.trim())
+  if (match === null || (match[2] === '' && !match[3])) return amount
+  const integer = match[2] ?? ''
+  const fraction = match[3] ?? ''
+  const exponent = Number(match[4] ?? 0)
+  // 保留非法/溢出输入的原文；不按指数展开极长字符串。
+  if (!Number.isSafeInteger(exponent) || !Number.isFinite(Number(amount))) return amount
+  const digits = integer + fraction
+  if (!/[1-9]/.test(digits)) return '0.00'
+
+  // 只移动“分”的切分位置，不将金额转为浮点数，避免长小数跨越分界。
+  // 极小科学计数法无需补齐所有前导零，也不会下溢成零余额。
+  const centsEnd = integer.length + exponent + 2
+  let cents = centsEnd <= 0 ? 0n : BigInt(digits.slice(0, centsEnd).padEnd(centsEnd, '0'))
+  const negative = match[1] === '-'
+  if (negative) {
+    const nextDigit = centsEnd < 0 ? '0' : (digits[centsEnd] ?? '0')
+    if (nextDigit >= '5') cents += 1n
+    if (cents === 0n) cents = 1n
+  } else if (cents === 0n) {
+    return '<0.01'
+  }
+
+  // BigInt 保留大额整数精度；沿用本地化千位分组和固定两位小数。
+  const text = `${(cents / 100n).toLocaleString()}.${(cents % 100n).toString().padStart(2, '0')}`
+  return negative ? `-${text}` : text
 }
 
 /** 多币种钱包中优先展示有余额的币种；全为零时保留第一个。 */
